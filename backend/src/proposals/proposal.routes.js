@@ -3,7 +3,8 @@ const express = require("express");
 const authenticate = require("../middleware/auth.middleware");
 const authorize = require("../middleware/role.middleware");
 
-const { createProposalController, getProposalsByJobIdController, acceptProposalController } = require("./proposal.controller");
+const { createProposalController, getMyProposalsController, getProposalsByJobIdController, acceptProposalController,
+        shortlistProposalController, unshortlistProposalController, rejectProposalController, archiveProposalController, restoreArchivedProposalController, } = require("./proposal.controller");
 
 const router = express.Router();
 
@@ -12,6 +13,13 @@ router.post(
     authenticate,
     authorize("FREELANCER"),
     createProposalController
+);
+
+router.get(
+    "/my",
+    authenticate,
+    authorize("FREELANCER"),
+    getMyProposalsController
 );
 
 router.get(
@@ -28,4 +36,39 @@ router.put(
     acceptProposalController
 );
 
-module.exports = router;
+router.put(
+    "/:proposalId/shortlist",
+    authenticate,
+    authorize("CLIENT"),
+    shortlistProposalController
+);
+
+router.put(
+    "/:proposalId/unshortlist",
+    authenticate,
+    authorize("CLIENT"),
+    unshortlistProposalController
+);
+
+router.put(
+    "/:proposalId/reject",
+    authenticate,
+    authorize("CLIENT"),
+    rejectProposalController
+);
+
+router.put(
+    "/:proposalId/archive",
+    authenticate,
+    authorize("CLIENT"),
+    archiveProposalController
+);
+
+router.put(
+    "/:proposalId/restore",
+    authenticate,
+    authorize("CLIENT"),
+    restoreArchivedProposalController
+);
+
+module.exports = router;  

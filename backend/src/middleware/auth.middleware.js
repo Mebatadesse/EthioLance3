@@ -25,6 +25,7 @@ const authenticate = async (req, res, next) => {
                 id: true,
                 role: true,
                 tokenVersion: true,
+                isSuspended: true,
             },
         });
 
@@ -35,7 +36,17 @@ const authenticate = async (req, res, next) => {
             });
         }
 
-        req.user = decoded;
+        if (user.isSuspended) {
+            return res.status(403).json({
+                success: false,
+                message: "Your account has been suspended. Please contact support.",
+            });
+        }
+
+        req.user = {
+            ...decoded,
+            role: user.role,
+        };
 
         next();
     } catch (error) {

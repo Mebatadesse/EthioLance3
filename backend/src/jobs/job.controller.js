@@ -1,4 +1,3 @@
-
 const {
     createJob,
     getJobs,
@@ -9,7 +8,6 @@ const {
     getJobCategoryById,
 } = require("./job.service");
 
-// CREATE JOB
 const createJobController = async (req, res) => {
     const {
         title,
@@ -26,7 +24,6 @@ const createJobController = async (req, res) => {
         isRemote,
     } = req.body;
 
-    // Validate required fields
     if (
         typeof title !== "string" ||
         !title.trim() ||
@@ -42,7 +39,6 @@ const createJobController = async (req, res) => {
         });
     }
 
-    // Validate contract type
     if (!["HOURLY", "FIXED_PRICE"].includes(contractType)) {
         return res.status(400).json({
             success: false,
@@ -50,7 +46,6 @@ const createJobController = async (req, res) => {
         });
     }
 
-    // Validate category ID
     const parsedCategoryId = Number(categoryId);
 
     if (!Number.isInteger(parsedCategoryId) || parsedCategoryId <= 0) {
@@ -60,7 +55,6 @@ const createJobController = async (req, res) => {
         });
     }
 
-    // Check whether category exists
     const category = await getJobCategoryById(parsedCategoryId);
 
     if (!category) {
@@ -70,7 +64,6 @@ const createJobController = async (req, res) => {
         });
     }
 
-    // Validate deadline
     const parsedDeadline = new Date(deadline);
 
     if (
@@ -83,7 +76,6 @@ const createJobController = async (req, res) => {
         });
     }
 
-    // Validate skills and attachments
     if (
         (requiredSkills !== undefined &&
             (!Array.isArray(requiredSkills) ||
@@ -98,7 +90,6 @@ const createJobController = async (req, res) => {
         });
     }
 
-    // Validate job location
     if (
         location !== undefined &&
         (typeof location !== "string" || !location.trim())
@@ -109,7 +100,6 @@ const createJobController = async (req, res) => {
         });
     }
 
-    // Validate remote status
     if (
         isRemote !== undefined &&
         typeof isRemote !== "boolean"
@@ -120,7 +110,6 @@ const createJobController = async (req, res) => {
         });
     }
 
-    // Remote jobs should not have a physical location
     if (isRemote === true && location !== undefined) {
         return res.status(400).json({
             success: false,
@@ -128,7 +117,6 @@ const createJobController = async (req, res) => {
         });
     }
 
-    // Non-remote jobs require a location
     if (isRemote !== true && !location?.trim()) {
         return res.status(400).json({
             success: false,
@@ -136,7 +124,6 @@ const createJobController = async (req, res) => {
         });
     }
 
-    // Prepare job data
     const jobData = {
         title: title.trim(),
         description: description.trim(),
@@ -150,7 +137,6 @@ const createJobController = async (req, res) => {
         clientId: req.user.userId,
     };
 
-    // Validate hourly contract
     if (contractType === "HOURLY") {
         const minRate = Number(hourlyMinRate);
         const maxRate = Number(hourlyMaxRate);
@@ -174,7 +160,6 @@ const createJobController = async (req, res) => {
         jobData.fixedBudget = null;
     }
 
-    // Validate fixed-price contract
     if (contractType === "FIXED_PRICE") {
         const budget = Number(fixedBudget);
 
@@ -208,7 +193,6 @@ const getJobsController = async (req, res) => {
 
     const filters = {};
 
-    // Validate category ID
     if (categoryId !== undefined) {
         const parsedCategoryId = Number(categoryId);
 
@@ -225,7 +209,6 @@ const getJobsController = async (req, res) => {
         filters.categoryId = parsedCategoryId;
     }
 
-    // Validate skill
     if (skill !== undefined) {
         if (typeof skill !== "string" || !skill.trim()) {
             return res.status(400).json({
@@ -237,7 +220,6 @@ const getJobsController = async (req, res) => {
         filters.skill = skill.trim();
     }
 
-    // Validate location
     if (location !== undefined) {
         if (typeof location !== "string" || !location.trim()) {
             return res.status(400).json({
@@ -249,7 +231,6 @@ const getJobsController = async (req, res) => {
         filters.location = location.trim();
     }
 
-    // Validate remote status
     if (isRemote !== undefined) {
         if (!["true", "false"].includes(isRemote)) {
             return res.status(400).json({
@@ -261,7 +242,6 @@ const getJobsController = async (req, res) => {
         filters.isRemote = isRemote === "true";
     }
 
-    // Get filtered jobs
     const jobs = await getJobs(filters);
 
     return res.status(200).json({
@@ -270,8 +250,6 @@ const getJobsController = async (req, res) => {
     });
 };
 
-
-// GET JOB BY ID
 const getJobByIdController = async (req, res) => {
     const jobId = Number(req.params.id);
 
@@ -301,7 +279,6 @@ const getJobByIdController = async (req, res) => {
 const updateJobController = async (req, res) => {
     const jobId = Number(req.params.id);
 
-    // Validate job ID
     if (!Number.isInteger(jobId) || jobId <= 0) {
         return res.status(400).json({
             success: false,
@@ -309,7 +286,6 @@ const updateJobController = async (req, res) => {
         });
     }
 
-    // Check whether job exists
     const existingJob = await getJobById(jobId);
 
     if (!existingJob) {
@@ -319,7 +295,6 @@ const updateJobController = async (req, res) => {
         });
     }
 
-    // Check job ownership
     if (existingJob.clientId !== req.user.userId) {
         return res.status(403).json({
             success: false,
@@ -327,7 +302,6 @@ const updateJobController = async (req, res) => {
         });
     }
 
-    // Only OPEN jobs can be updated
     if (existingJob.status !== "OPEN") {
         return res.status(400).json({
             success: false,
@@ -350,7 +324,6 @@ const updateJobController = async (req, res) => {
         isRemote,
     } = req.body;
 
-    // Prepare update data
     const jobData = {};
 
     if (title !== undefined) {
@@ -375,7 +348,6 @@ const updateJobController = async (req, res) => {
         jobData.description = description.trim();
     }
 
-    // Validate contract type and prices
     if (
         contractType !== undefined ||
         hourlyMinRate !== undefined ||
@@ -437,7 +409,6 @@ const updateJobController = async (req, res) => {
         }
     }
 
-    // Validate deadline
     if (deadline !== undefined) {
         const parsedDeadline = new Date(deadline);
 
@@ -454,7 +425,6 @@ const updateJobController = async (req, res) => {
         jobData.deadline = parsedDeadline;
     }
 
-    // Validate required skills
     if (requiredSkills !== undefined) {
         if (
             !Array.isArray(requiredSkills) ||
@@ -469,7 +439,6 @@ const updateJobController = async (req, res) => {
         jobData.requiredSkills = requiredSkills;
     }
 
-    // Validate attachments
     if (attachments !== undefined) {
         if (
             !Array.isArray(attachments) ||
@@ -484,7 +453,6 @@ const updateJobController = async (req, res) => {
         jobData.attachments = attachments;
     }
 
-    // Validate category
     if (categoryId !== undefined) {
         const parsedCategoryId = Number(categoryId);
 
@@ -507,7 +475,6 @@ const updateJobController = async (req, res) => {
         jobData.categoryId = parsedCategoryId;
     }
 
-    // Validate remote status
     if (
         isRemote !== undefined &&
         typeof isRemote !== "boolean"
@@ -518,7 +485,6 @@ const updateJobController = async (req, res) => {
         });
     }
 
-    // Validate location
     if (
         location !== undefined &&
         (typeof location !== "string" || !location.trim())
@@ -529,15 +495,12 @@ const updateJobController = async (req, res) => {
         });
     }
 
-    // Determine the final remote status
     const finalIsRemote = isRemote ?? existingJob.isRemote;
 
-    // Determine the final location
     const finalLocation = location !== undefined
         ? location.trim()
         : existingJob.location;
 
-    // Validate the final location and remote status together
     if (finalIsRemote === true) {
         if (location !== undefined && location.trim()) {
             return res.status(400).json({
@@ -570,7 +533,6 @@ const updateJobController = async (req, res) => {
         }
     }
 
-    // Check whether there is anything to update
     if (Object.keys(jobData).length === 0) {
         return res.status(400).json({
             success: false,
@@ -578,7 +540,6 @@ const updateJobController = async (req, res) => {
         });
     }
 
-    // Update job
     const job = await updateJob(jobId, jobData);
 
     return res.status(200).json({
@@ -588,9 +549,6 @@ const updateJobController = async (req, res) => {
     });
 };
 
-
-
-// DELETE JOB
 const deleteJobController = async (req, res) => {
     const jobId = Number(req.params.id);
 
@@ -617,7 +575,6 @@ const deleteJobController = async (req, res) => {
         });
     }
 
-       // Only OPEN jobs can be deleted
     if (existingJob.status !== "OPEN") {
         return res.status(400).json({
             success: false,
@@ -633,7 +590,6 @@ const deleteJobController = async (req, res) => {
     });
 };
 
-// GET JOB CATEGORIES
 const getJobCategoriesController = async (req, res) => {
     const categories = await getJobCategories();
 
@@ -643,7 +599,6 @@ const getJobCategoriesController = async (req, res) => {
     });
 };
 
-// EXPORT CONTROLLERS
 module.exports = {
     createJobController,
     getJobsController,

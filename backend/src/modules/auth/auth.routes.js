@@ -10,7 +10,7 @@ const {
     googleLogin,
     forgotPassword,
     resetPassword,
-    changePassword
+    changePassword,
 } = require("./auth.controller");
 const { loginLimiter, verifyOtpLimiter } = require("../../middleware/rateLimiter");
 const authenticate = require("../../middleware/auth.middleware");

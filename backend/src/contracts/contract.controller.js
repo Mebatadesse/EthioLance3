@@ -1,60 +1,10 @@
-const { createContract, getProposalById, getContractByProposalId, getContractById, acceptContract } = require("./contract.service");
 
-const createContractController = async (req, res) => {
-    const proposalId = Number(req.params.proposalId);
+const {
+    getContractById,
+    acceptContract,
+} = require("./contract.service");
 
-    if (!Number.isInteger(proposalId) || proposalId <= 0) {
-        return res.status(400).json({
-            success: false,
-            message: "Invalid proposal ID",
-        });
-    }
-
-    const proposal = await getProposalById(proposalId);
-
-    if (!proposal) {
-        return res.status(404).json({
-            success: false,
-            message: "Proposal not found",
-        });
-    }
-
-    if (proposal.status !== "ACCEPTED") {
-        return res.status(400).json({
-            success: false,
-            message: "only accepted proposals can become contracts",
-        });
-    }
-
-    if (proposal.job.clientId !== req.user.userId) {
-        return res.status(403).json({
-            success: false,
-            message: "You can only create contracts for your own jobs",
-        });
-    }
-
-    const existingContract = await getContractByProposalId(proposalId);
-
-    if (existingContract) {
-        return res.status(409).json({
-            success: false,
-            message: "A contract already exists for this proposal",
-        });
-    }
-
-    const contract = await createContract({
-        proposalId,
-        clientId: proposal.job.clientId,
-        freelancerId: proposal.freelancerId,
-        totalAmount: proposal.bidAmount,
-    });
-
-    return res.status(201).json({
-        success: true,
-        message: "Contract created successfully",
-        contract,
-    });
-};
+const { createNotification } = require("../notifications/notification.service");
 
 const acceptContractController = async (req, res) => {
     const contractId = Number(req.params.contractId);
@@ -91,14 +41,27 @@ const acceptContractController = async (req, res) => {
 
     const updatedContract = await acceptContract(contractId);
 
+    // Notify the client that the freelancer accepted the contract
+    try {
+        await createNotification({
+            recipientId: contract.clientId,
+            type: "CONTRACT_ACCEPTED",
+            title: "Contract accepted",
+            message: `The freelancer has accepted your contract for "${contract.job.title}".`,
+            relatedId: contract.id,
+            relatedType: "CONTRACT",
+        });
+    } catch (error) {
+        console.error("Failed to create contract acceptance notification:", error);
+    }
+
     return res.status(200).json({
         success: true,
-        message: "Contract accepted successfully",
+        message: "Contract accepted successfully. You can now start working.",
         contract: updatedContract,
     });
 };
 
 module.exports = {
-    createContractController,
     acceptContractController,
-}
+};

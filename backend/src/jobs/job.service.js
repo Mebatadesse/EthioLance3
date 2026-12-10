@@ -15,19 +15,16 @@ const getJobs = async (filters = {}) => {
         status: "OPEN",
     };
 
-    // Filter by category
     if (categoryId) {
         where.categoryId = Number(categoryId);
     }
 
-    // Filter by required skill
     if (skill) {
         where.requiredSkills = {
             has: skill,
         };
     }
 
-    // Filter by location (case-insensitive partial match)
     if (location) {
         where.location = {
             contains: location,
@@ -35,7 +32,6 @@ const getJobs = async (filters = {}) => {
         };
     }
 
-    // Filter by remote status
     if (isRemote !== undefined) {
         where.isRemote = isRemote;
     }

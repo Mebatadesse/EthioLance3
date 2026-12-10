@@ -11,6 +11,12 @@ const contractRoutes = require("./src/contracts/contract.routes");
 const milestoneRoutes = require("./src/milestones/milestone.routes");
 const paymentRoutes = require("./src/payments/payment.routes");
 const profileRoutes = require("./src/profiles/profile.routes");
+const submissionRoutes = require("./src/submissions/submission.routes");
+const messageRoutes = require("./src/messages/message.routes");
+const notificationRoutes = require("./src/notifications/notification.routes");
+const reviewRoutes = require("./src/reviews/review.routes");
+const adminRoutes = require("./src/admin/admin.routes");
+const disputeRoutes = require("./src/disputes/dispute.routes");
 
 const app = express();
 
@@ -30,7 +36,13 @@ app.use("/api/contracts", contractRoutes);
 app.use("/api/milestones", milestoneRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/profiles", profileRoutes);
-  
+app.use("/api/submissions", submissionRoutes);
+app.use("/api/messages", messageRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/reviews", reviewRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/disputes", disputeRoutes);
+
 app.get("/", (req, res) => {
     res.json({
         message: "Welcome to EthioLance API",
