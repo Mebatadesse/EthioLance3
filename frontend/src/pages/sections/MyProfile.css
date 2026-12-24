@@ -385,3 +385,39 @@
      min-height: 39px;
      }
 }
+
+.mp-cert-description{margin:6px 0 9px;color:#77716a;font-size:11px;line-height:1.7;white-space:pre-wrap}
+
+/* Refined profile presentation; portfolio page colors live in Portfolio.css and are untouched. */
+.mp-page{max-width:1440px;padding:34px 32px 56px;background:#f8f7f4}
+.mp-layout{grid-template-columns:300px minmax(0,1fr);gap:24px}
+.mp-sidebar,.mp-main{gap:20px}
+.mp-card{padding:24px;border-color:#e9e5dc;border-radius:15px;box-shadow:0 5px 20px rgba(30,24,15,.045)}
+.mp-identity{padding:30px 23px 24px}
+.mp-avatar-wrap{box-shadow:0 5px 16px rgba(89,62,12,.12)}
+.mp-identity h2{font-size:20px;letter-spacing:-.25px}
+.mp-role{font-size:13px}
+.mp-card-heading{margin-bottom:19px}
+.mp-card-heading h2{font-size:18px;letter-spacing:-.25px}
+.mp-kicker{font-size:10px;letter-spacing:1.6px}
+.mp-body-text{font-size:13px;line-height:1.85;color:#5f5b55}
+.mp-tag{padding:8px 12px;border-radius:999px;font-size:11px}
+.mp-btn,.mp-edit,.mp-remove,.mp-avatar-edit{transition:background-color .18s,border-color .18s,box-shadow .18s,transform .18s}
+.mp-btn:focus-visible,.mp-edit:focus-visible,.mp-remove:focus-visible,.mp-avatar-edit:focus-visible,.mp-tag-edit button:focus-visible{outline:3px solid rgba(201,154,67,.28);outline-offset:2px}
+.mp-field{gap:8px;font-size:12px;color:#403c36}
+.mp-field input,.mp-field textarea,.mp-field select,.mp-add-row input{border-color:#dedbd4;border-radius:10px;padding:12px 13px;font-size:13px;transition:border-color .18s,box-shadow .18s}
+.mp-field input,.mp-field select{height:44px}
+.mp-field textarea{min-height:112px}
+.mp-repeat{padding:19px;border-color:#e9e5dc;border-radius:12px;background:#fdfcf9}
+.mp-repeat .mp-form-grid{padding-top:18px}
+.mp-project-grid{gap:15px}
+.mp-progress{height:8px}
+.mp-notice{border-radius:11px}
+.mp-error{line-height:1.6}
+@media(max-width:1050px){.mp-page{padding:28px 22px 44px}.mp-layout{grid-template-columns:270px minmax(0,1fr);gap:18px}.mp-card{padding:21px}}
+@media(max-width:800px){.mp-layout{grid-template-columns:1fr}.mp-sidebar{gap:14px}}
+@media(max-width:600px){.mp-page{padding:20px 13px 36px}.mp-card{padding:18px;border-radius:13px}.mp-card-heading{gap:10px}.mp-card-heading h2{font-size:17px}.mp-repeat{padding:15px}}
+
+
+
+.mp-photo-menu{position:absolute;z-index:5;top:calc(100% + 8px);left:50%;display:flex;flex-direction:column;gap:4px;min-width:160px;padding:6px;transform:translateX(-50%);border:1px solid #e9e2d7;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(30,24,15,.14)}.mp-photo-menu button{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border:0;border-radius:7px;background:transparent;color:#39352f;font-size:12px;text-align:left;white-space:nowrap;cursor:pointer}.mp-photo-menu button:hover{background:#fff6e4;color:#8b641e}

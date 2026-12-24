@@ -2,22 +2,29 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 
 import {
   FileText,
-  CalendarDays,
   Eye,
   CheckCircle,
   Clock,
   Filter,
   BriefcaseBusiness,
   Loader2,
+  Plus,
   RefreshCw,
   X,
+  Trash2,
   AlertCircle,
+  MessageCircle,
 } from "lucide-react";
 
 import "./Proposals.css";
+import PublicProfileModal from "../../components/PublicProfileModal/PublicProfileModal";
+import ProfileAvatar from "../../components/ProfileAvatar/ProfileAvatar";
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+)
+  .replace(/\/api\/?$/, "")
+  .replace(/\/$/, "");
 
 const TOKEN_KEY = "ethioLanceToken";
 
@@ -26,6 +33,41 @@ function getAuthToken() {
     localStorage.getItem(TOKEN_KEY) ||
     sessionStorage.getItem(TOKEN_KEY)
   );
+}
+
+function getClientUserId() {
+  for (const storage of [localStorage, sessionStorage]) {
+    try {
+      const user = JSON.parse(storage.getItem("ethioLanceUser") || "null");
+      if (user?.id || user?.userId) return user.id || user.userId;
+    } catch {
+      // Check the other storage area.
+    }
+  }
+
+  return "anonymous";
+}
+
+function getCurrentUserId() {
+  for (const storage of [localStorage, sessionStorage]) {
+    try {
+      const user = JSON.parse(storage.getItem("ethioLanceUser") || "null");
+      if (user?.id || user?.userId) return user.id || user.userId;
+    } catch {
+      // Try the other storage location.
+    }
+  }
+
+  return null;
+}
+
+function getDefaultDueDate(days = 1) {
+  const date = new Date();
+  date.setDate(date.getDate() + Math.max(1, Number(days) || 1));
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 // Read API responses safely
@@ -132,9 +174,19 @@ export default function Proposals({ changePage }) {
   const [proposals, setProposals] = useState([]);
   const [filter, setFilter] = useState("ALL");
   const [selectedProposal, setSelectedProposal] = useState(null);
+  const [contractProposal, setContractProposal] = useState(null);
+  const [contractForm, setContractForm] = useState({
+    paymentStructure: "SINGLE",
+    totalAmount: "",
+    dueDate: "",
+    milestones: [],
+  });
+  const [contractError, setContractError] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [acceptingId, setAcceptingId] = useState(null);
+  const [messagingId, setMessagingId] = useState(null);
+  const [profileUserId, setProfileUserId] = useState(null);
   const [error, setError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
 
@@ -168,8 +220,12 @@ export default function Proposals({ changePage }) {
       const jobsData = await readResponse(jobsResponse);
 
       const jobs = extractArray(jobsData, "jobs");
+      const currentClientId = getClientUserId();
+      const clientJobs = jobs.filter(
+        (job) => String(job.client?.id) === String(currentClientId)
+      );
 
-      if (jobs.length === 0) {
+      if (clientJobs.length === 0) {
         setProposals([]);
         return;
       }
@@ -178,7 +234,7 @@ export default function Proposals({ changePage }) {
       // The backend checks whether the logged-in client owns each job.
       // A 403 for another client's job should not stop other requests.
       const results = await Promise.allSettled(
-        jobs.map(async (job) => {
+        clientJobs.map(async (job) => {
           if (!job.id) return [];
 
           const response = await fetch(
@@ -266,87 +322,159 @@ export default function Proposals({ changePage }) {
     fetchProposals();
   }, [fetchProposals]);
 
-  // Accept proposal
-  const handleAcceptProposal = async (proposal) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to accept ${proposal.freelancer}'s proposal for "${proposal.title}"?`
-    );
+  const handleAcceptProposal = (proposal) => {
+    const dueDate = getDefaultDueDate(proposal.deliveryTime);
+    const bidAmount = String(proposal.bidAmount || "");
+    setSelectedProposal(null);
+    setContractProposal(proposal);
+    setContractError("");
+    setContractForm({
+      paymentStructure: "SINGLE",
+      totalAmount: bidAmount,
+      dueDate,
+      milestones: [{ title: "Project delivery", amount: bidAmount, dueDate }],
+    });
+  };
 
-    if (!confirmed) return;
+  const handleMessageFreelancer = async (proposal) => {
+    const token = getAuthToken();
+    if (!token) { setError("Please log in again to message this freelancer."); return; }
+    setMessagingId(proposal.id);
+    setError("");
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/messages/conversations`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ freelancerId: Number(proposal.freelancerId), jobId: Number(proposal.jobId) }),
+      });
+      await readResponse(response);
+      changePage?.("Messages");
+    } catch (messageError) {
+      setError(messageError.message || "Unable to start this conversation.");
+    } finally {
+      setMessagingId(null);
+    }
+  };
+
+  const updateMilestone = (index, field, value) => {
+    setContractForm((previous) => ({
+      ...previous,
+      milestones: previous.milestones.map((milestone, milestoneIndex) =>
+        milestoneIndex === index ? { ...milestone, [field]: value } : milestone
+      ),
+    }));
+  };
+
+  const submitContractOffer = async (event) => {
+    event.preventDefault();
+    if (!contractProposal) return;
 
     const token = getAuthToken();
-
     if (!token) {
-      setError("Authentication required. Please log in again.");
+      setContractError("Authentication required. Please log in again.");
       return;
     }
 
-    setAcceptingId(proposal.id);
+    const isMilestone = contractForm.paymentStructure === "MILESTONE";
+    const totalAmount = isMilestone
+      ? contractForm.milestones.reduce((sum, milestone) => sum + Number(milestone.amount || 0), 0)
+      : Number(contractForm.totalAmount);
+
+    if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
+      setContractError("Enter a valid contract amount greater than zero.");
+      return;
+    }
+
+    if (isMilestone && Math.abs(totalAmount - Number(contractProposal.bidAmount)) > 0.01) {
+      setContractError("Milestone amounts must add up to the freelancer's proposed bid.");
+      return;
+    }
+
+    let requestTerms;
+    if (isMilestone) {
+      if (!contractForm.milestones.length || contractForm.milestones.some((milestone) =>
+        !milestone.title.trim() ||
+        !Number.isFinite(Number(milestone.amount)) ||
+        Number(milestone.amount) <= 0 ||
+        !milestone.dueDate ||
+        Number.isNaN(new Date(milestone.dueDate).getTime())
+      )) {
+        setContractError("Each milestone needs a title, positive amount, and due date.");
+        return;
+      }
+
+      requestTerms = {
+        paymentStructure: "MILESTONE",
+        totalAmount,
+        milestones: contractForm.milestones.map((milestone) => ({
+          title: milestone.title.trim(),
+          amount: Number(milestone.amount),
+          dueDate: new Date(`${milestone.dueDate}T23:59:59`).toISOString(),
+        })),
+      };
+    } else {
+      if (!contractForm.dueDate || Number.isNaN(new Date(contractForm.dueDate).getTime())) {
+        setContractError("Choose a valid final delivery date.");
+        return;
+      }
+
+      requestTerms = {
+        paymentStructure: "SINGLE",
+        totalAmount,
+        dueDate: new Date(`${contractForm.dueDate}T23:59:59`).toISOString(),
+      };
+    }
+
+    setAcceptingId(contractProposal.id);
+    setContractError("");
     setError("");
     setActionMessage("");
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/proposals/${proposal.id}/accept`,
+        `${API_BASE_URL}/api/proposals/${contractProposal.id}/accept`,
         {
           method: "PUT",
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
+          body: JSON.stringify(requestTerms),
         }
       );
 
       const data = await readResponse(response);
+      const createdContract = data.data?.contract;
 
-      const updatedProposal = data.proposal || {};
+      if (createdContract?.id) {
+        const storageKey = `ethioLanceContracts:${getCurrentUserId()}`;
+        let savedContracts = [];
+        try {
+          const stored = JSON.parse(localStorage.getItem(storageKey) || "[]");
+          savedContracts = Array.isArray(stored) ? stored : [];
+        } catch {
+          savedContracts = [];
+        }
 
-      const updated = {
-        ...proposal,
-        ...updatedProposal,
-        status: String(
-          updatedProposal.status || "ACCEPTED"
-        ).toUpperCase(),
-      };
+        localStorage.setItem(storageKey, JSON.stringify([
+          {
+            ...createdContract,
+            jobId: contractProposal.jobId,
+            jobTitle: contractProposal.title,
+            freelancerName: contractProposal.freelancer,
+            deliveryTime: contractProposal.deliveryTime,
+          },
+          ...savedContracts.filter((item) => String(item.id) !== String(createdContract.id)),
+        ]));
+      }
 
-      setProposals((previous) =>
-        previous.map((item) =>
-          String(item.id) === String(proposal.id)
-            ? {
-                ...item,
-                ...updated,
-                freelancer: proposal.freelancer,
-                title: proposal.title,
-              }
-            : item
-        )
-      );
-
-      setSelectedProposal((previous) =>
-        previous &&
-        String(previous.id) === String(proposal.id)
-          ? {
-              ...previous,
-              ...updated,
-              freelancer: proposal.freelancer,
-              title: proposal.title,
-            }
-          : previous
-      );
-
-      setActionMessage(
-        data.message || "Proposal accepted successfully."
-      );
-
-      // Reload the latest proposal information
+      setSelectedProposal(null);
+      setContractProposal(null);
       await fetchProposals();
-
+      setActionMessage(data.message || "Contract offer sent successfully.");
     } catch (err) {
-      console.error("Accept Proposal Error:", err);
-
-      setError(
-        err.message || "Failed to accept proposal."
-      );
+      console.error("Create contract offer error:", err);
+      setContractError(err.message || "Failed to send the contract offer.");
     } finally {
       setAcceptingId(null);
     }
@@ -414,11 +542,9 @@ export default function Proposals({ changePage }) {
       {/* PAGE HEADING */}
       <div className="ethio-proposals-heading">
         <div>
-          <h1>My Proposals</h1>
+          <h1>Proposals</h1>
 
-          <p>
-            Review proposals submitted by freelancers for your jobs.
-          </p>
+          
         </div>
 
         <button
@@ -549,11 +675,9 @@ export default function Proposals({ changePage }) {
                 <div className="ethio-proposal-top">
 
                   <div className="ethio-proposal-freelancer">
-                    <div className="ethio-proposal-avatar">
-                      {proposal.freelancer
-                        .charAt(0)
-                        .toUpperCase()}
-                    </div>
+                    <button type="button" className="ethio-proposal-avatar profile-trigger" onClick={() => setProfileUserId(proposal.freelancerId)} aria-label={`View ${proposal.freelancer}'s profile`}>
+                      <ProfileAvatar userId={proposal.freelancerId} name={proposal.freelancer} imageUrl={proposal.freelancerProfileImageUrl || proposal.freelancerProfile?.profileImageUrl} />
+                    </button>
 
                     <div>
                       <h3>{proposal.freelancer}</h3>
@@ -617,7 +741,17 @@ export default function Proposals({ changePage }) {
                     View Proposal
                   </button>
 
-                  {proposal.status === "PENDING" && (
+                  <button
+                    type="button"
+                    className="ethio-proposal-view"
+                    onClick={() => handleMessageFreelancer(proposal)}
+                    disabled={messagingId !== null}
+                  >
+                    {String(messagingId) === String(proposal.id) ? <Loader2 size={16} className="spin" /> : <MessageCircle size={16} />}
+                    Message freelancer
+                  </button>
+
+                  {["PENDING", "SHORTLISTED"].includes(proposal.status) && (
                     <button
                       type="button"
                       className="ethio-proposal-accept"
@@ -637,7 +771,7 @@ export default function Proposals({ changePage }) {
 
                       {String(acceptingId) === String(proposal.id)
                         ? "Accepting..."
-                        : "Accept"}
+                        : "Create contract offer"}
                     </button>
                   )}
 
@@ -666,6 +800,180 @@ export default function Proposals({ changePage }) {
             </div>
           )}
 
+        </div>
+      )}
+
+      {/* CONTRACT OFFER FORM */}
+      {contractProposal && (
+        <div
+          className="ethio-proposal-modal-overlay"
+          onClick={() => !acceptingId && setContractProposal(null)}
+        >
+          <form
+            className="ethio-proposal-modal ethio-contract-offer-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="contract-offer-title"
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={submitContractOffer}
+          >
+            <button
+              type="button"
+              className="ethio-proposal-modal-close"
+              onClick={() => setContractProposal(null)}
+              disabled={acceptingId !== null}
+              aria-label="Close contract form"
+            >
+              <X size={20} />
+            </button>
+
+            <h2 id="contract-offer-title">Prepare contract offer</h2>
+            <p className="ethio-contract-offer-summary">
+              {contractProposal.title} · {contractProposal.freelancer}
+            </p>
+
+            <label className="ethio-contract-field">
+              Payment structure
+              <select
+                value={contractForm.paymentStructure}
+                onChange={(event) => setContractForm((previous) => ({
+                  ...previous,
+                  paymentStructure: event.target.value,
+                }))}
+                disabled={acceptingId !== null}
+              >
+                <option value="SINGLE">Single payment</option>
+                <option value="MILESTONE">Milestone payments</option>
+              </select>
+            </label>
+
+            {contractForm.paymentStructure === "SINGLE" ? (
+              <div className="ethio-contract-form-grid">
+                <label className="ethio-contract-field">
+                  Total contract amount (ETB)
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    value={contractForm.totalAmount}
+                    readOnly
+                    required
+                    disabled={acceptingId !== null}
+                  />
+                  <small>Set from the freelancer’s proposal so both sides see the same amount.</small>
+                </label>
+                <label className="ethio-contract-field">
+                  Final delivery date
+                  <input
+                    type="date"
+                    value={contractForm.dueDate}
+                    onChange={(event) => setContractForm((previous) => ({
+                      ...previous,
+                      dueDate: event.target.value,
+                    }))}
+                    required
+                    disabled={acceptingId !== null}
+                  />
+                </label>
+              </div>
+            ) : (
+              <>
+                <div className="ethio-contract-milestones-heading">
+                  <strong>Milestones</strong>
+                  <span>
+                    ETB {contractForm.milestones.reduce((sum, item) => sum + Number(item.amount || 0), 0).toLocaleString()} / {contractProposal.bidAmount.toLocaleString()}
+                  </span>
+                </div>
+                <p className="ethio-contract-total-note">Milestone amounts must add up to the freelancer’s proposed bid.</p>
+
+                {contractForm.milestones.map((milestone, index) => (
+                  <div className="ethio-contract-milestone" key={`milestone-${index}`}>
+                    <label className="ethio-contract-field">
+                      Milestone title
+                      <input
+                        type="text"
+                        value={milestone.title}
+                        onChange={(event) => updateMilestone(index, "title", event.target.value)}
+                        required
+                        disabled={acceptingId !== null}
+                      />
+                    </label>
+                    <label className="ethio-contract-field">
+                      Amount (ETB)
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={milestone.amount}
+                        onChange={(event) => updateMilestone(index, "amount", event.target.value)}
+                        required
+                        disabled={acceptingId !== null}
+                      />
+                    </label>
+                    <label className="ethio-contract-field">
+                      Due date
+                      <input
+                        type="date"
+                        value={milestone.dueDate}
+                        onChange={(event) => updateMilestone(index, "dueDate", event.target.value)}
+                        required
+                        disabled={acceptingId !== null}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="ethio-contract-remove-milestone"
+                      onClick={() => setContractForm((previous) => ({
+                        ...previous,
+                        milestones: previous.milestones.filter((_, itemIndex) => itemIndex !== index),
+                      }))}
+                      disabled={acceptingId !== null || contractForm.milestones.length === 1}
+                      aria-label={`Remove milestone ${index + 1}`}
+                    >
+                      <Trash2 size={17} />
+                    </button>
+                  </div>
+                ))}
+
+                <button
+                  type="button"
+                  className="ethio-contract-add-milestone"
+                  onClick={() => setContractForm((previous) => ({
+                    ...previous,
+                    milestones: [...previous.milestones, {
+                      title: "",
+                      amount: "",
+                      dueDate: getDefaultDueDate(contractProposal.deliveryTime),
+                    }],
+                  }))}
+                  disabled={acceptingId !== null}
+                >
+                  <Plus size={16} /> Add milestone
+                </button>
+              </>
+            )}
+
+            {contractError && <p className="ethio-contract-form-error" role="alert">{contractError}</p>}
+
+            <div className="ethio-contract-form-actions">
+              <button
+                type="button"
+                className="ethio-proposal-modal-done"
+                onClick={() => setContractProposal(null)}
+                disabled={acceptingId !== null}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="ethio-proposal-accept"
+                disabled={acceptingId !== null}
+              >
+                {acceptingId !== null ? <Loader2 size={16} className="spin" /> : <CheckCircle size={16} />}
+                {acceptingId !== null ? "Sending offer…" : "Send contract offer"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
@@ -727,7 +1035,7 @@ export default function Proposals({ changePage }) {
               </p>
             </div>
 
-            {selectedProposal.status === "PENDING" && (
+            {["PENDING", "SHORTLISTED"].includes(selectedProposal.status) && (
               <button
                 type="button"
                 className="ethio-proposal-accept"
@@ -740,7 +1048,7 @@ export default function Proposals({ changePage }) {
 
                 {String(acceptingId) === String(selectedProposal.id)
                   ? "Accepting..."
-                  : "Accept Proposal"}
+                  : "Prepare contract offer"}
               </button>
             )}
 
@@ -755,6 +1063,8 @@ export default function Proposals({ changePage }) {
           </div>
         </div>
       )}
+
+      {profileUserId && <PublicProfileModal userId={profileUserId} onClose={() => setProfileUserId(null)} />}
 
     </div>
   );

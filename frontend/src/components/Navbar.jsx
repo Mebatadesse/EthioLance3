@@ -99,7 +99,7 @@ function Navbar({ onLoginClick, onRegisterClick }) {
           </a>
 
           <a
-            href="#how-it-works"
+            href="#about-us"
             className="nav-link"
             onClick={closeMenu}
           >

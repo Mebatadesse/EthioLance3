@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
   PlusCircle,
@@ -18,9 +18,13 @@ import {
   Moon,
   LogOut,
   ChevronDown,
+  Repeat2,
 } from "lucide-react";
 
 import "./ClientDashboard.css";
+import NotificationBadge from "../../components/Notifications/NotificationBadge";
+import ProfileAvatar from "../../components/ProfileAvatar/ProfileAvatar";
+import { apiRequest, switchAccountRole } from "../../services/api";
 
 // Dashboard pages
 import Overview from "./Overview";
@@ -82,6 +86,9 @@ export default function ClientDashboard() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [hasFreelancerProfile, setHasFreelancerProfile] = useState(false);
+  const [switchingRole, setSwitchingRole] = useState(false);
+  const [roleSwitchError, setRoleSwitchError] = useState("");
 
   const user = (() => {
     try {
@@ -94,6 +101,16 @@ export default function ClientDashboard() {
       return null;
     }
   })();
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/auth/roles")
+      .then(({ profiles }) => {
+        if (active) setHasFreelancerProfile(Boolean(profiles?.FREELANCER));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const changePage = (page) => {
     setActivePage(page);
@@ -108,6 +125,18 @@ export default function ClientDashboard() {
     sessionStorage.removeItem("ethioLanceToken");
 
     window.location.href = "/";
+  };
+
+  const handleSwitchRole = async () => {
+    setSwitchingRole(true);
+    setRoleSwitchError("");
+    try {
+      await switchAccountRole("FREELANCER");
+      window.location.assign("/freelancer-dashboard");
+    } catch (error) {
+      setRoleSwitchError(error.message || "Unable to switch account mode. Please try again.");
+      setSwitchingRole(false);
+    }
   };
 
   const renderPage = () => {
@@ -151,8 +180,6 @@ export default function ClientDashboard() {
     user?.firstName ||
     user?.name?.split(" ")[0] ||
     "Client";
-
-  const initials = firstName.charAt(0).toUpperCase();
 
   return (
     <div
@@ -222,20 +249,6 @@ export default function ClientDashboard() {
           })}
         </nav>
 
-        {/* SIDEBAR BOTTOM */}
-        <div className="ethio-client-sidebar-bottom">
-          <button
-            type="button"
-            className="ethio-client-nav-item"
-            onClick={handleLogout}
-            title="Logout"
-          >
-            <LogOut size={21} />
-            <span className="ethio-client-nav-label">
-              Logout
-            </span>
-          </button>
-        </div>
       </aside>
 
       {/* MAIN AREA */}
@@ -297,7 +310,7 @@ export default function ClientDashboard() {
               title="Notifications"
             >
               <Bell size={20} />
-              <span className="ethio-client-notification-dot" />
+              <NotificationBadge className="ethio-client-notification-dot" />
             </button>
 
             {/* PROFILE DROPDOWN */}
@@ -308,20 +321,45 @@ export default function ClientDashboard() {
                 onClick={() =>
                   setProfileMenuOpen(!profileMenuOpen)
                 }
+                aria-expanded={profileMenuOpen}
+                aria-haspopup="true"
+                title="Account menu"
               >
                 <div className="ethio-client-avatar">
-                  {initials}
+                  <ProfileAvatar userId={user?.id || user?.userId} name={firstName} imageUrl={user?.profileImageUrl} />
                 </div>
 
                 <div className="ethio-client-profile-info">
                   <strong>{firstName}</strong>
                 </div>
 
-                <ChevronDown size={16} />
+                <ChevronDown size={16} className={profileMenuOpen ? "ethio-client-profile-chevron-open" : ""} />
               </button>
 
               {profileMenuOpen && (
                 <div className="ethio-client-profile-dropdown">
+                  <div className="ethio-client-profile-dropdown-header">
+                    <div className="ethio-client-avatar">
+                      <ProfileAvatar userId={user?.id || user?.userId} name={firstName} imageUrl={user?.profileImageUrl} />
+                    </div>
+                    <div>
+                      <strong>{[user?.firstName, user?.lastName].filter(Boolean).join(" ") || firstName}</strong>
+                      <span>{user?.email}</span>
+                    </div>
+                  </div>
+
+                  <div className="ethio-client-profile-dropdown-divider" />
+
+                  {hasFreelancerProfile && (
+                    <>
+                      <button type="button" onClick={handleSwitchRole} disabled={switchingRole}>
+                        <Repeat2 size={17} />
+                        <span>{switchingRole ? "Switching…" : "Switch to Freelancer"}</span>
+                      </button>
+                      {roleSwitchError && <p className="account-role-menu-error" role="alert">{roleSwitchError}</p>}
+                      <div className="ethio-client-profile-dropdown-divider" />
+                    </>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -329,8 +367,8 @@ export default function ClientDashboard() {
                       setProfileMenuOpen(false);
                     }}
                   >
-                    <UserRound size={17} />
-                    My Profile
+                    <UserRound size={18} />
+                    <span>My Profile</span>
                   </button>
 
                   <button
@@ -340,16 +378,19 @@ export default function ClientDashboard() {
                       setProfileMenuOpen(false);
                     }}
                   >
-                    <Settings size={17} />
-                    Settings
+                    <Settings size={18} />
+                    <span>Settings</span>
                   </button>
+
+                  <div className="ethio-client-profile-dropdown-divider" />
 
                   <button
                     type="button"
+                    className="ethio-client-profile-logout"
                     onClick={handleLogout}
                   >
-                    <LogOut size={17} />
-                    Logout
+                    <LogOut size={18} />
+                    <span>Logout</span>
                   </button>
                 </div>
               )}

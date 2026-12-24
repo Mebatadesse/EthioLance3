@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import "./CreateClientProfile.css";
+import ProfileAvatar from "../../components/ProfileAvatar/ProfileAvatar";
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
@@ -26,11 +27,11 @@ const defaultProfile = {
   firstName: "",
   lastName: "",
   email: "",
-  phone: "",
   companyName: "",
   location: "",
   website: "",
   bio: "",
+  profileImageUrl: "",
 };
 
 const readResponse = async (response) => {
@@ -60,6 +61,7 @@ const getToken = () =>
 
 export default function CreateClientProfile() {
   const navigate = useNavigate();
+  const viewer = getSavedUser();
 
   const [formData, setFormData] = useState(defaultProfile);
   const [profileExists, setProfileExists] = useState(false);
@@ -110,10 +112,10 @@ export default function CreateClientProfile() {
           firstName: user.firstName || "",
           lastName: user.lastName || "",
           email: user.email || "",
-          phone: user.phone || "",
 
           // Client profile information
           companyName: data.profile?.companyName || "",
+          profileImageUrl: data.profile?.profileImageUrl || "",
           location: data.profile?.location || "",
           website: data.profile?.website || "",
           bio: data.profile?.bio || "",
@@ -264,7 +266,7 @@ export default function CreateClientProfile() {
       <div className="ethio-profile-layout">
         {/* ACCOUNT SUMMARY */}
         <section className="ethio-profile-card ethio-profile-summary">
-          <div className="ethio-profile-avatar">{initials}</div>
+          <div className="ethio-profile-avatar"><ProfileAvatar userId={viewer.id || viewer.userId} name={fullName} imageUrl={formData.profileImageUrl} /></div>
 
           <h2>{fullName}</h2>
 
@@ -344,17 +346,6 @@ export default function CreateClientProfile() {
                   value={formData.email}
                   disabled
                   placeholder="Email address"
-                />
-              </div>
-
-              <div className="ethio-profile-field">
-                <label htmlFor="phone">Phone Number</label>
-
-                <input
-                  id="phone"
-                  value={formData.phone}
-                  disabled
-                  placeholder="Phone number"
                 />
               </div>
 

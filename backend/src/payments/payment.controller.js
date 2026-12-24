@@ -3,11 +3,14 @@ const prisma = require("../config/prisma");
 const {
     getMilestoneForPayment,
     initializeChapaPayment,
+    getContractForPayment,
+    initializeChapaContractPayment,
     verifyChapaPayment,
 } = require("./payment.service");
+const { createNotification } = require("../notifications/notification.service");
 
 const initiatePaymentController = async (req, res) => {
-    const milestoneId = parseInt(req.params.milestoneId, 10);
+    const milestoneId = Number(req.params.milestoneId);
 
     if (!Number.isInteger(milestoneId) || milestoneId <= 0) {
         return res.status(400).json({
@@ -16,88 +19,171 @@ const initiatePaymentController = async (req, res) => {
         });
     }
 
+    const milestone = await getMilestoneForPayment(milestoneId);
+
+    if (!milestone) {
+        return res.status(404).json({
+            success: false,
+            message: "Milestone not found",
+        });
+    }
+
+    if (milestone.contract.clientId !== req.user.userId) {
+        return res.status(403).json({
+            success: false,
+            message: "Only the contract owner can initiate payment",
+        });
+    }
+
+    const activeDispute = await prisma.dispute.findFirst({
+        where: {
+            milestoneId,
+            status: {
+                in: ["OPEN", "UNDER_REVIEW"],
+            },
+        },
+    });
+    
+    if (activeDispute) {
+        return res.status(409).json({
+            success: false,
+            message: "Payment cannot be initiated while this milestone has an active dispute.",
+        });
+    }
+
+    if (milestone.status !== "APPROVED") {
+        return res.status(400).json({
+            success: false,
+            message: "Only approved milestones can be paid",
+        });
+    }
+
+    if (milestone.payment?.status === "COMPLETED") {
+        return res.status(409).json({
+            success: false,
+            message: "This milestone has already been paid",
+        });
+    }
+
+    if (
+        milestone.payment?.status === "INITIATED" &&
+        milestone.payment.txRef
+    ) {
+        return res.status(409).json({
+            success: false,
+            message:
+                "A Chapa transaction already exists. Verify it before retrying.",
+        });
+    }
+
+    const { payment, checkoutUrl } =
+        await initializeChapaPayment(milestone);
+
+    return res.status(200).json({
+        success: true,
+        message: "Chapa checkout initialized successfully",
+        payment,
+        checkoutUrl,
+    });
+};
+
+
+const initiateContractPaymentController = async (req, res, next) => {
     try {
-        const milestone = await getMilestoneForPayment(milestoneId);
+        const contractId = Number(req.params.contractId);
 
-        if (!milestone) {
-            return res.status(404).json({
-                success: false,
-                message: "Milestone not found",
-            });
-        }
-
-        if (milestone.contract.clientId !== req.user.userId) {
-            return res.status(403).json({
-                success: false,
-                message: "Only the contract owner can initiate payment",
-            });
-        }
-
-        if (milestone.status !== "APPROVED") {
+        if (!Number.isInteger(contractId) || contractId <= 0) {
             return res.status(400).json({
                 success: false,
-                message: "Only approved milestones can be paid",
+                message: "Invalid contract ID",
             });
         }
 
-        if (milestone.payment?.status === "COMPLETED") {
-            return res.status(409).json({
+        const contract = await getContractForPayment(contractId);
+
+        if (!contract) {
+            return res.status(404).json({
                 success: false,
-                message: "This milestone has already been paid",
+                message: "Contract not found",
             });
         }
 
-        if (
-            milestone.payment?.status === "INITIATED" &&
-            milestone.payment.txRef
-        ) {
+        if (contract.clientId !== req.user.userId) {
+            return res.status(403).json({
+                success: false,
+                message: "Only the contract client can initiate payment",
+            });
+        }
+
+        if (contract.paymentStructure !== "SINGLE") {
+            return res.status(400).json({
+                success: false,
+                message: "This endpoint is only for SINGLE payment contracts",
+            });
+        }
+
+        if (contract.status !== "COMPLETED") {
+            return res.status(400).json({
+                success: false,
+                message: "Work must be approved before payment",
+            });
+        }
+
+        if (contract.payment?.status === "COMPLETED") {
             return res.status(409).json({
                 success: false,
-                message:
-                    "A Chapa transaction already exists. Verify it before retrying.",
+                message: "This contract has already been paid",
+            });
+        }
+
+        if (contract.payment?.status === "INITIATED" && contract.payment.txRef) {
+            return res.status(409).json({
+                success: false,
+                message: "A transaction already exists. Verify it before retrying.",
             });
         }
 
         const { payment, checkoutUrl } =
-            await initializeChapaPayment(milestone);
+            await initializeChapaContractPayment(contract);
 
         return res.status(200).json({
             success: true,
-            message: "Chapa checkout initialized successfully",
+            message: "Contract payment initialized successfully",
             payment,
             checkoutUrl,
         });
-    } catch (error) {
-        console.error("Chapa initialization error:", error.message);
 
-        return res.status(502).json({
-            success: false,
-            message: error.message,
-        });
+    } catch (error) {
+        return next(error);
     }
 };
 
-const verifyPaymentController = async (req, res) => {
-    const paymentId = parseInt(req.params.paymentId, 10);
-
-    if (!Number.isInteger(paymentId) || paymentId <= 0) {
-        return res.status(400).json({
-            success: false,
-            message: "Invalid payment ID",
-        });
-    }
-
+const verifyPaymentController = async (req, res, next) => {
     try {
+        const paymentId = Number(req.params.paymentId);
+
+        if (!Number.isInteger(paymentId) || paymentId <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid payment ID",
+            });
+        }
+
         const payment = await prisma.payment.findUnique({
-            where: {
-                id: paymentId,
-            },
+            where: { id: paymentId },
             include: {
                 milestone: {
                     include: {
-                        contract: true,
+                        contract: {
+                            include: {
+                                proposal: {
+                                    select: { jobId: true },
+                                },
+                            },
+                        },
                     },
                 },
+                contract: true,
             },
         });
 
@@ -108,75 +194,81 @@ const verifyPaymentController = async (req, res) => {
             });
         }
 
-        if (payment.milestone.contract.clientId !== req.user.userId) {
+        const isMilestonePayment = Boolean(payment.milestone);
+        const isContractPayment = Boolean(payment.contract);
+
+        if (isMilestonePayment === isContractPayment) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid payment target",
+            });
+        }
+
+        const contract = isMilestonePayment
+            ? payment.milestone.contract
+            : payment.contract;
+
+        if (contract.clientId !== req.user.userId) {
             return res.status(403).json({
                 success: false,
-                message: "Only the contract client can verify this payment",
+                message: "You are not authorized to verify this payment",
             });
         }
 
         if (payment.status === "COMPLETED") {
-            const result = await prisma.$transaction(async (tx) => {
-                const currentPayment = await tx.payment.findUnique({
-                    where: {
-                        id: payment.id,
-                    },
-                    include: {
-                        milestone: true,
-                    },
-                });
-
-                if (!currentPayment) {
-                    throw new Error("Payment not found");
-                }
-
-                const milestone =
-                    currentPayment.milestone.status === "PAID"
-                        ? currentPayment.milestone
-                        : await tx.milestone.update({
-                              where: {
-                                  id: currentPayment.milestoneId,
-                              },
-                              data: {
-                                  status: "PAID",
-                              },
-                          });
-
-                return {
-                    payment: currentPayment,
-                    milestone,
-                };
-            });
-
             return res.status(200).json({
                 success: true,
-                message: "Payment has already been verified",
-                payment: result.payment,
-                milestone: result.milestone,
+                message: "Payment already completed",
+                payment,
             });
         }
 
         if (!payment.txRef) {
             return res.status(400).json({
                 success: false,
-                message:
-                    "This payment has no transaction reference. Initialize checkout first.",
+                message: "Transaction reference is missing",
             });
         }
 
-        if (
-            payment.milestone.status !== "APPROVED" &&
-            payment.milestone.status !== "PAID"
-        ) {
-            return res.status(400).json({
-                success: false,
-                message:
-                    "The milestone must be approved before payment can be completed",
+        if (isMilestonePayment) {
+            const activeDispute = await prisma.dispute.findFirst({
+                where: {
+                    milestoneId: payment.milestoneId,
+                    status: {
+                        in: ["OPEN", "UNDER_REVIEW"],
+                    },
+                },
             });
+        
+            if (activeDispute) {
+                return res.status(409).json({
+                    success: false,
+                    message: "Payment verification is blocked while this milestone has an active dispute.",
+                });
+            }
+        }
+
+        if (isMilestonePayment) {
+            if (payment.milestone.status !== "APPROVED") {
+                return res.status(400).json({
+                    success: false,
+                    message: "Milestone must be approved before payment verification",
+                });
+            }
+        } else {
+            if (
+                contract.paymentStructure !== "SINGLE" ||
+                contract.status !== "COMPLETED"
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Contract must be completed before payment verification",
+                });
+            }
         }
 
         const chapaData = await verifyChapaPayment(payment.txRef);
- 
+
         if (
             chapaData.status !== "success" ||
             chapaData.tx_ref !== payment.txRef ||
@@ -185,100 +277,158 @@ const verifyPaymentController = async (req, res) => {
         ) {
             return res.status(400).json({
                 success: false,
-                message:
-                    "Chapa verification failed or transaction details do not match",
+                message: "Payment verification failed",
             });
         }
 
         const result = await prisma.$transaction(async (tx) => {
-            const currentPayment = await tx.payment.findUnique({
-                where: {
-                    id: payment.id,
-                },
-                include: {
-                    milestone: true,
-                },
-            });
-
-            if (!currentPayment) {
-                throw new Error("Payment not found");
-            }
-
-            if (currentPayment.txRef !== payment.txRef) {
-                throw new Error(
-                    "Transaction reference changed. Verify the current transaction."
-                );
-            }
-
-            if (currentPayment.status === "COMPLETED") {
-                const milestone =
-                    currentPayment.milestone.status === "PAID"
-                        ? currentPayment.milestone
-                        : await tx.milestone.update({
-                              where: {
-                                  id: currentPayment.milestoneId,
-                              },
-                              data: {
-                                  status: "PAID",
-                              },
-                          });
-
-                return {
-                    payment: currentPayment,
-                    milestone,
-                };
-            }
-
-            if (
-                currentPayment.milestone.status !== "APPROVED" &&
-                currentPayment.milestone.status !== "PAID"
-            ) {
-                throw new Error(
-                    "The milestone is not ready for payment completion"
-                );
-            }
-
             const updatedPayment = await tx.payment.update({
-                where: {
-                    id: currentPayment.id,
-                },
-                data: {
-                    status: "COMPLETED",
-                },
+                where: { id: payment.id },
+                data: { status: "COMPLETED" },
             });
 
-            const updatedMilestone = await tx.milestone.update({
-                where: {
-                    id: currentPayment.milestoneId,
-                },
-                data: {
-                    status: "PAID",
-                },
-            });
+            let contractCompleted = false;
+
+            if (isMilestonePayment) {
+                await tx.milestone.update({
+                    where: { id: payment.milestoneId },
+                    data: { status: "PAID" },
+                });
+
+                // Check whether any unpaid milestones remain
+                const unpaidMilestone = await tx.milestone.findFirst({
+                    where: {
+                        contractId: contract.id,
+                        status: { not: "PAID" },
+                    },
+                });
+
+                // Complete contract and job when all milestones are paid
+                if (!unpaidMilestone) {
+                    await tx.contract.update({
+                        where: { id: contract.id },
+                        data: { status: "COMPLETED" },
+                    });
+
+                    await tx.job.update({
+                        where: {
+                            id: contract.proposal.jobId,
+                        },
+                        data: { status: "COMPLETED" },
+                    });
+
+                    contractCompleted = true;
+                }
+            }
 
             return {
                 payment: updatedPayment,
-                milestone: updatedMilestone,
+                contractCompleted,
             };
         });
+
+        // Notify both client and freelancer about completed payment
+        const notificationRecipients = [
+            {
+                recipientId: contract.clientId,
+                message: `Your payment of ${payment.amount} ETB has been successfully completed.`,
+            },
+            {
+                recipientId: contract.freelancerId,
+                message: `A payment of ${payment.amount} ETB has been successfully completed for your work.`,
+            },
+        ];
+
+        for (const recipient of notificationRecipients) {
+            try {
+                await createNotification({
+                    recipientId: recipient.recipientId,
+                    type: "PAYMENT_COMPLETED",
+                    title: "Payment completed",
+                    message: recipient.message,
+                    relatedId: payment.id,
+                    relatedType: "PAYMENT",
+                });
+            } catch (error) {
+                console.error(
+                    "Failed to create payment notification:",
+                    error
+                );
+            }
+        }
 
         return res.status(200).json({
             success: true,
             message: "Payment verified successfully",
             payment: result.payment,
-            milestone: result.milestone,
+            contractCompleted: result.contractCompleted,
         });
-    } catch (error) {
-        console.error("Chapa verification error:", error.message);
 
-        return res.status(502).json({
-            success: false,
-            message: "Unable to verify payment with Chapa",
+    } catch (error) {
+        return next(error);
+    }
+};
+
+const getFreelancerPaymentsController = async (req, res, next) => {
+    try {
+        const freelancerId = req.user.userId;
+
+        const payments = await prisma.payment.findMany({
+            where: {
+                OR: [
+                    {
+                        milestone: {
+                            contract: {
+                                freelancerId: freelancerId,
+                            },
+                        },
+                    },
+                    {
+                        contract: {
+                            freelancerId: freelancerId,
+                        },
+                    },
+                ],
+            },
+            include: {
+                milestone: {
+                    select: {
+                        id: true,
+                        title: true,
+                        contractId: true,
+                    },
+                },
+                contract: {
+                    select: {
+                        id: true,
+                        paymentStructure: true,
+                    },
+                },
+            },
+            orderBy: {
+                createdAt: "desc",
+            },
         });
+
+        const totalEarnings = payments
+            .filter(payment => payment.status === "COMPLETED")
+            .reduce((total, payment) => total + payment.amount, 0);
+
+        return res.status(200).json({
+            success: true,
+            totalEarnings,
+            currency: "ETB",
+            payments,
+        });
+
+    } catch (error) {
+        return next(error);
     }
 };
 
 module.exports = {
     initiatePaymentController,
+    initiateContractPaymentController,
     verifyPaymentController,
+    getFreelancerPaymentsController,
 };

@@ -132,6 +132,7 @@
   font-weight: 700;
   font-size: 19px;
 }
+.ethio-proposal-avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 
 .ethio-proposal-freelancer h3 {
   margin: 0 0 5px;
@@ -361,3 +362,44 @@
     padding: 17px;
   }
 }
+
+/* Professional proposal review modal */
+.ethio-proposal-modal-overlay{backdrop-filter:blur(4px);padding:24px}
+.ethio-proposal-modal{max-width:600px;max-height:min(88vh,820px);overflow-y:auto;padding:32px;border:1px solid #eee3d4;border-radius:18px;box-shadow:0 24px 70px rgba(28,22,13,.24)}
+.ethio-proposal-modal h2{margin:0 42px 8px 0;font-size:22px;font-weight:800;letter-spacing:-.35px;line-height:1.3}
+.ethio-proposal-modal h3{margin:0 0 22px;padding-bottom:19px;border-bottom:1px solid #eee7dc;font-size:16px;font-weight:750}
+.ethio-proposal-modal>p{display:flex;gap:12px;align-items:baseline;margin:0;padding:11px 0;border-bottom:1px solid #f1ede7;color:#4c4943;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.ethio-proposal-modal>p strong{flex:0 0 92px;color:#77717a;font-size:11px;font-weight:700}
+.ethio-proposal-cover-letter{margin-top:21px;padding:18px;border-color:#ece5d9;border-radius:12px;background:#fff}
+.ethio-proposal-cover-letter>strong{display:block;margin-bottom:9px;color:#805000;font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
+.ethio-proposal-cover-letter p{margin:0;color:#4c4943;font-size:13px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.ethio-proposal-modal .ethio-proposal-accept{display:flex;width:100%;min-height:45px;align-items:center;justify-content:center;gap:8px;margin-top:21px;border:1px solid #d99a25;border-radius:9px;background:#f4ad28;color:#151515;font-size:13px;font-weight:750;cursor:pointer;transition:transform .18s,box-shadow .18s}
+.ethio-proposal-modal .ethio-proposal-accept:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 14px rgba(194,130,23,.18)}
+.ethio-proposal-modal .ethio-proposal-accept:disabled{opacity:.6;cursor:wait}
+.ethio-proposal-modal-close{display:grid;width:36px;height:36px;place-items:center;border-radius:9px;color:#51483d;transition:background .18s,transform .18s}
+.ethio-proposal-modal-close:hover{background:#f1eae0;transform:rotate(4deg)}
+.ethio-proposal-modal-done{width:100%;min-height:42px;margin-top:10px;padding:10px 20px;border:1px solid #e5dfd5;border-radius:9px;background:#fff;color:#51483d;font-size:12px;font-weight:700;cursor:pointer;transition:background .18s,border-color .18s}
+.ethio-proposal-modal-done:hover{border-color:#d9c59f;background:#fffaf1}
+.ethio-proposal-modal button:focus-visible{outline:3px solid rgba(217,154,37,.35);outline-offset:2px}
+@media(max-width:600px){.ethio-proposal-modal-overlay{align-items:flex-end;padding:10px}.ethio-proposal-modal{max-height:90vh;padding:23px 19px;border-radius:16px}.ethio-proposal-modal h2{font-size:20px}.ethio-proposal-modal>p strong{flex-basis:82px}}
+
+.ethio-contract-offer-modal { max-width: 700px; }
+.ethio-contract-offer-summary { margin: -8px 0 20px; color: #716b63; font-size: 13px; }
+.ethio-contract-field { display: flex; min-width: 0; flex-direction: column; gap: 7px; color: #51483d; font-size: 12px; font-weight: 700; }
+.ethio-contract-field input, .ethio-contract-field select { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid #e5dfd5; border-radius: 8px; background: #fff; color: #252525; font: inherit; font-weight: 500; }
+.ethio-contract-field input:read-only { background: #f8f5ef; color: #6b6256; }
+.ethio-contract-field small, .ethio-contract-total-note { color: #77717a; font-size: 11px; font-weight: 400; line-height: 1.5; }
+.ethio-contract-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 15px; }
+.ethio-contract-milestones-heading { display: flex; justify-content: space-between; gap: 10px; margin: 18px 0 10px; color: #51483d; font-size: 12px; }
+.ethio-contract-milestones-heading span { color: #805b13; }
+.ethio-contract-milestone { display: grid; grid-template-columns: 1.2fr .8fr 1fr auto; align-items: end; gap: 10px; padding: 12px 0; border-top: 1px solid #eee7dc; }
+.ethio-contract-remove-milestone { display: grid; width: 38px; height: 42px; place-items: center; border: 1px solid #ead8d3; border-radius: 8px; background: #fff; color: #a33; cursor: pointer; }
+.ethio-contract-remove-milestone:disabled { opacity: .45; cursor: not-allowed; }
+.ethio-contract-add-milestone { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; padding: 9px 12px; border: 1px solid #e5dfd5; border-radius: 8px; background: #fff; color: #6b4d15; font-size: 12px; font-weight: 700; cursor: pointer; }
+.ethio-contract-form-error { margin: 14px 0 0; color: #a33232; font-size: 12px; }
+.ethio-contract-form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.ethio-contract-form-actions > button { min-height: 42px; margin: 0; }
+.ethio-contract-form-actions .ethio-proposal-accept { width: auto; padding: 0 15px; }
+.ethio-contract-form-actions .ethio-proposal-modal-done { width: auto; padding: 0 18px; }
+@media(max-width:650px){.ethio-contract-form-grid{grid-template-columns:1fr}.ethio-contract-milestone{grid-template-columns:1fr 1fr}.ethio-contract-remove-milestone{grid-column:2;justify-self:end}.ethio-contract-form-actions{flex-direction:column-reverse}.ethio-contract-form-actions>button{width:100%!important}}
+

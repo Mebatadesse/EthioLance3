@@ -16,6 +16,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import "./Settings.css";
+import AccountRoleSettings from "../../components/AccountRoleSettings";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -344,6 +345,7 @@ export default function Settings() {
                   <Save size={17} /> Save Changes
                 </button>
               </div>
+              <AccountRoleSettings currentRole="CLIENT" />
             </section>
           )}
 

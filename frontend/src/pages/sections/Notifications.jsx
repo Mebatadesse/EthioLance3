@@ -1,12 +1,7 @@
-import SectionPage from "./SectionPage";
+import NotificationsCenter from "../../components/Notifications/NotificationsCenter";
 
-function Notifications() {
-  return (
-    <SectionPage
-      title="Notifications"
-      description="Stay updated about proposals, contracts, payments, and other activities."
-    />
-  );
+function Notifications({ onNavigate }) {
+  return <NotificationsCenter role="FREELANCER" onNavigate={onNavigate} />;
 }
 
 export default Notifications;

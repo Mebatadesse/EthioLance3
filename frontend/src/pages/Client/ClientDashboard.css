@@ -204,13 +204,6 @@
   opacity: 1;
 }
 
-/* SIDEBAR BOTTOM */
-
-.ethio-client-sidebar-bottom {
-  padding: 13px 10px 20px;
-  border-top: 1px solid #eee9e2;
-}
-
 /* =========================================
    MAIN AREA
 ========================================= */
@@ -366,15 +359,19 @@
 
 .ethio-client-notification-dot {
   position: absolute;
-  top: 7px;
-  right: 7px;
-
-  height: 7px;
-  width: 7px;
-
-  border-radius: 50%;
+  top: 3px;
+  right: 1px;
+  display: grid;
+  min-width: 17px;
+  height: 17px;
+  place-items: center;
+  padding: 0 4px;
+  border-radius: 999px;
   background: #e44d42;
-  border: 1px solid #fff;
+  border: 2px solid #fff;
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
 }
 
 /* =========================================
@@ -421,6 +418,7 @@
   font-size: 15px;
   font-weight: 800;
 }
+.ethio-client-avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 
 .ethio-client-profile-info {
   display: flex;
@@ -441,6 +439,12 @@
 
 .ethio-client-profile-button > svg {
   color: var(--muted);
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.ethio-client-profile-button .ethio-client-profile-chevron-open {
+  transform: rotate(180deg);
 }
 
 .ethio-client-profile-dropdown {
@@ -448,17 +452,52 @@
   right: 0;
   top: calc(100% + 12px);
 
-  width: 190px;
-  padding: 7px;
+  z-index: 2000;
+  width: 265px;
+  padding: 10px;
 
   background: #ffffff;
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: 14px;
 
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.12);
 
   z-index: 1200;
   animation: ethioDropdown 0.2s ease;
+}
+
+.ethio-client-profile-dropdown-header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px;
+}
+
+.ethio-client-profile-dropdown-header > div:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+
+.ethio-client-profile-dropdown-header strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ethio-client-profile-dropdown-header span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ethio-client-profile-dropdown-divider {
+  height: 1px;
+  margin: 8px 0;
+  background: var(--border);
 }
 
 @keyframes ethioDropdown {
@@ -475,28 +514,46 @@
 
 .ethio-client-profile-dropdown button {
   width: 100%;
+  min-height: 42px;
 
   display: flex;
   align-items: center;
   gap: 10px;
 
-  padding: 11px;
+  padding: 9px 12px;
 
   border: none;
-  border-radius: 7px;
+  border-radius: 9px;
 
   background: transparent;
   color: var(--text);
 
   font-size: 13px;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.ethio-client-profile-dropdown button svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.ethio-client-profile-dropdown button span {
+  min-width: 0;
 }
 
 .ethio-client-profile-dropdown button:hover {
   background: #fff5e1;
   color: var(--gold-deep);
 }
+
+.ethio-client-profile-dropdown button:hover svg { color: var(--gold-deep); }
+.ethio-client-profile-dropdown button.ethio-client-profile-logout { color: #ef4444; }
+.ethio-client-profile-dropdown button.ethio-client-profile-logout svg { color: #ef4444; }
+.ethio-client-profile-dropdown button.ethio-client-profile-logout:hover { background: rgba(239, 68, 68, 0.08); }
+.ethio-client-profile-dropdown button:disabled { cursor: wait; opacity: .65; }
 
 /* =========================================
    PAGE CONTENT
@@ -544,10 +601,6 @@
 
 .ethio-client-dark .ethio-client-brand-name {
   color: #ffffff;
-}
-
-.ethio-client-dark .ethio-client-sidebar-bottom {
-  border-top-color: #303a49;
 }
 
 /* NAVIGATION */
@@ -637,6 +690,11 @@
   background: #273243;
   color: #f4ad28;
 }
+
+.ethio-client-dark .ethio-client-profile-dropdown-header strong { color: #eeeeee; }
+.ethio-client-dark .ethio-client-profile-dropdown-header span { color: #9aa4b2; }
+.ethio-client-dark .ethio-client-profile-dropdown-divider { background: #303a49; }
+.ethio-client-dark .ethio-client-profile-dropdown button.ethio-client-profile-logout:hover { background: rgba(239, 68, 68, 0.12); }
 
 /* MOBILE MENU */
 

@@ -1,6 +1,5 @@
 
-import { useEffect, useState } from "react";
-
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Search,
   BriefcaseBusiness,
@@ -8,7 +7,6 @@ import {
   Wallet,
   Loader2,
   RefreshCw,
-  Eye,
   X,
   Send,
   Clock,
@@ -16,20 +14,46 @@ import {
   AlertCircle,
   ArrowUpRight,
   SlidersHorizontal,
+  MapPin,
+  Globe,
+  Paperclip,
+  Tag,
+  Building2,
+  FileText,
+  ChevronDown,
+  Filter,
+  ExternalLink,
 } from "lucide-react";
 
 import "./BrowseJobs.css";
+import PublicProfileModal from "../../components/PublicProfileModal/PublicProfileModal";
+import ProfileAvatar from "../../components/ProfileAvatar/ProfileAvatar";
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+)
+  .replace(/\/api\/?$/, "")
+  .replace(/\/$/, "");
 
-const PROPOSALS_STORAGE_KEY = "ethioLanceMyProposals";
+const JOBS_ENDPOINT = `${API_BASE_URL}/api/jobs`;
+const PROPOSALS_ENDPOINT = `${API_BASE_URL}/api/proposals`;
+
+const INITIAL_PROPOSAL = {
+  coverLetter: "",
+  bidAmount: "",
+  deliveryTime: "",
+};
 
 export default function BrowseJobs() {
   const [jobs, setJobs] = useState([]);
+
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("newest");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [contractFilter, setContractFilter] = useState("all");
+
   const [selectedJob, setSelectedJob] = useState(null);
+  const [profileUserId, setProfileUserId] = useState(null);
   const [proposalJob, setProposalJob] = useState(null);
 
   const [loading, setLoading] = useState(true);
@@ -39,18 +63,16 @@ export default function BrowseJobs() {
   const [proposalError, setProposalError] = useState("");
   const [proposalSuccess, setProposalSuccess] = useState("");
 
-  const [proposalData, setProposalData] = useState({
-    coverLetter: "",
-    bidAmount: "",
-    deliveryTime: "",
-  });
+  const [proposalData, setProposalData] = useState(INITIAL_PROPOSAL);
 
-  // Get authentication token
+  // --------------------------------------------------
+  // AUTHENTICATION
+  // --------------------------------------------------
+
   const getToken = () =>
     localStorage.getItem("ethioLanceToken") ||
     sessionStorage.getItem("ethioLanceToken");
 
-  // Get logged-in user
   const getCurrentUser = () => {
     try {
       return (
@@ -62,44 +84,10 @@ export default function BrowseJobs() {
     }
   };
 
-  // Get freelancer ID from user data or JWT
-  const getFreelancerId = () => {
-    const user = getCurrentUser();
+  // --------------------------------------------------
+  // API HELPERS
+  // --------------------------------------------------
 
-    const userId =
-      user?.id ||
-      user?.userId ||
-      user?.user?.id;
-
-    if (userId) return String(userId);
-
-    // Fallback: read the user ID from the JWT payload
-    try {
-      const token = getToken();
-
-      if (!token) return null;
-
-      const payload = token.split(".")[1];
-
-      const decoded = JSON.parse(
-        atob(
-          payload
-            .replace(/-/g, "+")
-            .replace(/_/g, "/")
-        )
-      );
-
-      return decoded.userId
-        ? String(decoded.userId)
-        : decoded.id
-          ? String(decoded.id)
-          : null;
-    } catch {
-      return null;
-    }
-  };
-
-  // Parse API response
   const parseResponse = async (response) => {
     const text = await response.text();
 
@@ -107,77 +95,22 @@ export default function BrowseJobs() {
       return text ? JSON.parse(text) : {};
     } catch {
       throw new Error(
-        "Invalid server response. Check your API URL and backend."
+        "The server returned an invalid response. Please try again."
       );
     }
   };
 
-  // Fetch available jobs
-  const fetchJobs = async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const token = getToken();
-
-      if (!token) {
-        throw new Error("Please log in to browse available jobs.");
-      }
-
-      const response = await fetch(`${API_BASE_URL}/api/jobs`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const data = await parseResponse(response);
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to fetch jobs.");
-      }
-
-      const availableJobs = Array.isArray(data)
-        ? data
-        : data.jobs || [];
-
-      setJobs(
-        availableJobs.filter((job) => job.status === "OPEN")
-      );
-    } catch (err) {
-      console.error("Fetch jobs error:", err);
-      setError(err.message || "Unable to load jobs.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchJobs();
-  }, []);
-
-  // Search jobs
-  const filteredJobs = jobs
-    .filter((job) => {
-      const searchText = search.trim().toLowerCase();
-
-      return (
-        job.title?.toLowerCase().includes(searchText) ||
-        job.description?.toLowerCase().includes(searchText)
-      );
-    })
-    .sort((first, second) => {
-      if (sortBy === "budget-high") return Number(second.budget || 0) - Number(first.budget || 0);
-      if (sortBy === "budget-low") return Number(first.budget || 0) - Number(second.budget || 0);
-      return new Date(second.createdAt || 0) - new Date(first.createdAt || 0);
-    });
+  // --------------------------------------------------
+  // FORMATTING HELPERS
+  // --------------------------------------------------
 
   const formatDate = (date) => {
-    if (!date) return "Date unavailable";
+    if (!date) return "Not specified";
 
     const parsed = new Date(date);
 
     if (Number.isNaN(parsed.getTime())) {
-      return "Date unavailable";
+      return "Not specified";
     }
 
     return parsed.toLocaleDateString("en-US", {
@@ -187,36 +120,228 @@ export default function BrowseJobs() {
     });
   };
 
-  const formatBudget = (budget) =>
-    Number(budget || 0).toLocaleString("en-US");
+  const formatMoney = (amount) => {
+    const value = Number(amount);
 
-  // Open proposal form
+    if (!Number.isFinite(value)) return "0";
+
+    return value.toLocaleString("en-US", {
+      maximumFractionDigits: 2,
+    });
+  };
+
+  const getJobBudget = (job) => {
+    if (job.contractType === "HOURLY") {
+      return {
+        label: "Hourly rate",
+        value: `ETB ${formatMoney(job.hourlyMinRate)} – ${formatMoney(
+          job.hourlyMaxRate
+        )} / hr`,
+        sortValue: Number(job.hourlyMinRate || 0),
+      };
+    }
+
+    return {
+      
+      value: `ETB ${formatMoney(job.fixedBudget)}`,
+      sortValue: Number(job.fixedBudget || 0),
+    };
+  };
+
+  const getContractLabel = (job) =>
+    job.contractType === "HOURLY" ? "Hourly" : "Fixed Price";
+
+  const getCategoryName = (job) =>
+    job.category?.name || "Uncategorized";
+
+  const getJobClient = (job) => {
+    const client = job.client || {};
+    const profile = client.clientProfile || job.clientProfile || {};
+
+    const companyName =
+      profile.companyName ||
+      job.companyName ||
+      [client.firstName, client.lastName].filter(Boolean).join(" ") ||
+      client.name ||
+      "Client";
+
+    const initials = companyName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase();
+
+    return {
+      userId: client.id || job.clientId,
+      companyName,
+      description: profile.bio || profile.description || "",
+      profileImageUrl: profile.profileImageUrl || "",
+      location: profile.location || "",
+      website: profile.website || "",
+      initials: initials || "C",
+    };
+  };
+
+  // --------------------------------------------------
+  // FETCH JOBS
+  // --------------------------------------------------
+
+  const fetchJobs = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const token = getToken();
+
+      if (!token) {
+        throw new Error("Please log in to browse available projects.");
+      }
+
+      const response = await fetch(JOBS_ENDPOINT, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await parseResponse(response);
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to load available jobs.");
+      }
+
+      const availableJobs = Array.isArray(data)
+        ? data
+        : Array.isArray(data.jobs)
+          ? data.jobs
+          : [];
+
+      setJobs(
+        availableJobs.filter((job) => job.status === "OPEN")
+      );
+    } catch (err) {
+      console.error("Fetch jobs error:", err);
+      setJobs([]);
+      setError(err.message || "Something went wrong while loading jobs.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchJobs();
+  }, [fetchJobs]);
+
+  // --------------------------------------------------
+  // FILTER OPTIONS
+  // --------------------------------------------------
+
+  const categories = useMemo(() => {
+    return [
+      ...new Set(
+        jobs
+          .map((job) => getCategoryName(job))
+          .filter((category) => category !== "Uncategorized")
+      ),
+    ].sort((a, b) => a.localeCompare(b));
+  }, [jobs]);
+
+  // --------------------------------------------------
+  // SEARCH, FILTER AND SORT
+  // --------------------------------------------------
+
+  const filteredJobs = useMemo(() => {
+    const searchText = search.trim().toLowerCase();
+
+    return jobs
+      .filter((job) => {
+        const client = getJobClient(job);
+
+        const matchesSearch =
+          !searchText ||
+          job.title?.toLowerCase().includes(searchText) ||
+          job.description?.toLowerCase().includes(searchText) ||
+          getCategoryName(job).toLowerCase().includes(searchText) ||
+          client.companyName.toLowerCase().includes(searchText) ||
+          job.requiredSkills?.some((skill) =>
+            skill.toLowerCase().includes(searchText)
+          );
+
+        const matchesCategory =
+          categoryFilter === "all" ||
+          getCategoryName(job) === categoryFilter;
+
+        const matchesContract =
+          contractFilter === "all" ||
+          job.contractType === contractFilter;
+
+        return matchesSearch && matchesCategory && matchesContract;
+      })
+      .sort((first, second) => {
+        if (sortBy === "budget-high") {
+          return (
+            getJobBudget(second).sortValue -
+            getJobBudget(first).sortValue
+          );
+        }
+
+        if (sortBy === "budget-low") {
+          return (
+            getJobBudget(first).sortValue -
+            getJobBudget(second).sortValue
+          );
+        }
+
+        return (
+          new Date(second.createdAt || 0) -
+          new Date(first.createdAt || 0)
+        );
+      });
+  }, [jobs, search, sortBy, categoryFilter, contractFilter]);
+
+  // --------------------------------------------------
+  // PROPOSAL FORM
+  // --------------------------------------------------
+
   const openProposalForm = (job) => {
+    const user = getCurrentUser();
+
+    if (user?.role !== "FREELANCER") {
+      setProposalError(
+        "Only registered freelancers can submit proposals."
+      );
+      return;
+    }
+
     setSelectedJob(null);
     setProposalJob(job);
 
     setProposalData({
-      coverLetter: "",
-      bidAmount: String(job.budget || ""),
-      deliveryTime: "",
+      ...INITIAL_PROPOSAL,
+      bidAmount: String(
+        job.contractType === "HOURLY"
+          ? job.hourlyMinRate || ""
+          : job.fixedBudget || ""
+      ),
     });
 
     setProposalError("");
     setProposalSuccess("");
   };
 
-  // Close proposal form
   const closeProposalForm = () => {
     if (submitting) return;
 
     setProposalJob(null);
+    setProposalData(INITIAL_PROPOSAL);
     setProposalError("");
     setProposalSuccess("");
   };
 
-  // Handle form changes
-  const handleProposalChange = (e) => {
-    const { name, value } = e.target;
+  const handleProposalChange = (event) => {
+    const { name, value } = event.target;
 
     setProposalData((previous) => ({
       ...previous,
@@ -224,105 +349,12 @@ export default function BrowseJobs() {
     }));
   };
 
-  // Save successful proposal to localStorage
-  const saveProposalLocally = (serverProposal, job) => {
-    const freelancerId = getFreelancerId();
+  // --------------------------------------------------
+  // SUBMIT PROPOSAL
+  // --------------------------------------------------
 
-    const user = getCurrentUser();
-
-    const client = job.client || {};
-
-    const clientName =
-      job.clientName ||
-      [
-        client.firstName,
-        client.lastName,
-      ]
-        .filter(Boolean)
-        .join(" ") ||
-      client.name ||
-      "Client";
-
-    const savedProposal = {
-      ...(serverProposal || {}),
-
-      id:
-        serverProposal?.id ||
-        `local-${job.id}-${Date.now()}`,
-
-      jobId: job.id,
-
-      freelancerId,
-
-      jobTitle: job.title || "Untitled Job",
-
-      clientName,
-
-      coverLetter: proposalData.coverLetter.trim(),
-
-      bidAmount: Number(proposalData.bidAmount),
-
-      deliveryTime: Number(proposalData.deliveryTime),
-
-      status: serverProposal?.status || "PENDING",
-
-      createdAt:
-        serverProposal?.createdAt ||
-        new Date().toISOString(),
-    };
-
-    let existingProposals = [];
-
-    try {
-      existingProposals = JSON.parse(
-        localStorage.getItem(PROPOSALS_STORAGE_KEY) || "[]"
-      );
-
-      if (!Array.isArray(existingProposals)) {
-        existingProposals = [];
-      }
-    } catch {
-      existingProposals = [];
-    }
-
-    // Remove an existing copy of this same proposal.
-    // A freelancer can submit only one proposal per job.
-    const updatedProposals = existingProposals.filter(
-      (proposal) => {
-        const sameJob =
-          String(proposal.jobId) === String(job.id);
-
-        const sameFreelancer =
-          !freelancerId ||
-          !proposal.freelancerId ||
-          String(proposal.freelancerId) ===
-            String(freelancerId);
-
-        return !(sameJob && sameFreelancer);
-      }
-    );
-
-    updatedProposals.unshift(savedProposal);
-
-    // Save proposals
-    localStorage.setItem(
-      PROPOSALS_STORAGE_KEY,
-      JSON.stringify(updatedProposals)
-    );
-
-    // Notify MyProposals immediately
-    window.dispatchEvent(
-      new Event("ethioLanceProposalsUpdated")
-    );
-
-    console.log("Proposal saved successfully:", savedProposal);
-
-    return savedProposal;
-  };
-
-  // Submit proposal
-  const handleProposalSubmit = async (e) => {
-    e.preventDefault();
+  const handleProposalSubmit = async (event) => {
+    event.preventDefault();
 
     setProposalError("");
     setProposalSuccess("");
@@ -330,11 +362,15 @@ export default function BrowseJobs() {
     if (!proposalJob) return;
 
     const token = getToken();
+    const user = getCurrentUser();
 
     if (!token) {
-      setProposalError(
-        "Your session has expired. Please log in again."
-      );
+      setProposalError("Your session has expired. Please log in again.");
+      return;
+    }
+
+    if (user?.role !== "FREELANCER") {
+      setProposalError("Only freelancers can submit proposals.");
       return;
     }
 
@@ -350,25 +386,20 @@ export default function BrowseJobs() {
     }
 
     if (!Number.isFinite(bidAmount) || bidAmount <= 0) {
-      setProposalError(
-        "Please enter a valid proposed budget."
-      );
+      setProposalError("Please enter a valid proposed amount.");
       return;
     }
 
     if (!Number.isInteger(deliveryTime) || deliveryTime <= 0) {
-      setProposalError(
-        "Please enter a valid delivery time in days."
-      );
+      setProposalError("Please enter a valid delivery time in days.");
       return;
     }
 
     setSubmitting(true);
 
     try {
-      // Send proposal to your existing backend
       const response = await fetch(
-        `${API_BASE_URL}/api/proposals/${proposalJob.id}`,
+        `${PROPOSALS_ENDPOINT}/${proposalJob.id}`,
         {
           method: "POST",
           headers: {
@@ -387,63 +418,48 @@ export default function BrowseJobs() {
 
       if (!response.ok) {
         throw new Error(
-          data.message || "Failed to submit your proposal."
+          data.message || "Unable to submit your proposal."
         );
       }
 
-      // Save only after successful backend submission
-      try {
-        saveProposalLocally(data.proposal, proposalJob);
+      setProposalSuccess(
+        data.message || "Your proposal has been submitted successfully."
+      );
 
-        setProposalSuccess(
-          data.message || "Proposal submitted successfully!"
-        );
-      } catch (storageError) {
-        console.error(
-          "Proposal submitted, but local saving failed:",
-          storageError
-        );
-
-        setProposalSuccess(
-          "Your proposal was submitted successfully, but could not be saved in this browser."
-        );
-      }
-
-      // Close form after successful submission
       window.setTimeout(() => {
         setProposalJob(null);
+        setProposalData(INITIAL_PROPOSAL);
         setProposalSuccess("");
       }, 2200);
-
     } catch (err) {
       console.error("Proposal submission error:", err);
 
       setProposalError(
-        err.message || "Unable to submit proposal."
+        err.message || "Something went wrong while submitting your proposal."
       );
     } finally {
       setSubmitting(false);
     }
   };
 
+  // --------------------------------------------------
+  // RENDER
+  // --------------------------------------------------
+
   return (
     <section className="browse-jobs-page">
 
-      {/* HEADER */}
-      <div className="browse-jobs-header">
+      {/* PAGE HEADER */}
+      <header className="browse-jobs-header">
         <div>
-          <span className="browse-eyebrow">
-            FIND YOUR NEXT OPPORTUNITY
-          </span>
-
+          
           <h2>Find your next project</h2>
 
-          <p>
-            Explore open projects and find work that fits your skills and goals.
-          </p>
+        
         </div>
 
         <button
+          type="button"
           className="browse-jobs-refresh"
           onClick={fetchJobs}
           disabled={loading}
@@ -452,20 +468,22 @@ export default function BrowseJobs() {
             size={16}
             className={loading ? "browse-jobs-spinner" : ""}
           />
-          Refresh Jobs
+          Refresh
         </button>
-      </div>
+      </header>
 
-      {/* SEARCH AND SORT */}
+      {/* SEARCH AND FILTERS */}
       <div className="browse-jobs-toolbar">
+
         <div className="browse-jobs-search">
           <Search size={19} />
 
           <input
-            type="text"
-            placeholder="Search projects by title or description"
+            type="search"
+            placeholder="Search projects, skills or clients..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(event) => setSearch(event.target.value)}
+            aria-label="Search projects"
           />
 
           {search && (
@@ -480,30 +498,91 @@ export default function BrowseJobs() {
           )}
         </div>
 
-        {!loading && !error && (
-          <div className="browse-jobs-toolbar-meta">
-            <span className="browse-jobs-count">
-              {filteredJobs.length} {filteredJobs.length === 1 ? "project" : "projects"} found
-            </span>
-            <label className="browse-jobs-sort">
-              <SlidersHorizontal size={15} />
-              <span>Sort</span>
-              <select value={sortBy} onChange={(event) => setSortBy(event.target.value)} aria-label="Sort projects">
-                <option value="newest">Newest</option>
-                <option value="budget-high">Highest budget</option>
-                <option value="budget-low">Lowest budget</option>
-              </select>
-            </label>
-          </div>
-        )}
+        <div className="browse-jobs-filters">
+
+          <label className="browse-jobs-filter">
+            <Filter size={15} />
+
+            <select
+              value={categoryFilter}
+              onChange={(event) => setCategoryFilter(event.target.value)}
+              aria-label="Filter by category"
+            >
+              <option value="all">All categories</option>
+
+              {categories.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+
+            <ChevronDown size={14} />
+          </label>
+
+          <label className="browse-jobs-filter">
+            <BriefcaseBusiness size={15} />
+
+            <select
+              value={contractFilter}
+              onChange={(event) => setContractFilter(event.target.value)}
+              aria-label="Filter by contract type"
+            >
+              <option value="all">All contract types</option>
+              <option value="FIXED_PRICE">Fixed Price</option>
+              <option value="HOURLY">Hourly</option>
+            </select>
+
+            <ChevronDown size={14} />
+          </label>
+
+          <label className="browse-jobs-sort">
+            <SlidersHorizontal size={15} />
+
+            <select
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value)}
+              aria-label="Sort projects"
+            >
+              <option value="newest">Newest</option>
+              <option value="budget-high">Highest budget</option>
+              <option value="budget-low">Lowest budget</option>
+            </select>
+
+            <ChevronDown size={14} />
+          </label>
+        </div>
       </div>
+
+      {/* RESULTS COUNT */}
+      {!loading && !error && (
+        <div className="browse-jobs-results">
+          <span>
+            <strong>{filteredJobs.length}</strong>{" "}
+            {filteredJobs.length === 1 ? "project" : "projects"} available
+          </span>
+
+          {(search || categoryFilter !== "all" || contractFilter !== "all") && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setCategoryFilter("all");
+                setContractFilter("all");
+              }}
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      )}
 
       {/* LOADING */}
       {loading && (
         <div className="browse-jobs-state">
           <Loader2 size={38} className="browse-jobs-spinner" />
           <h3>Finding opportunities</h3>
-          <p>Loading available projects...</p>
+          <p>We're loading the latest available projects.</p>
         </div>
       )}
 
@@ -511,77 +590,178 @@ export default function BrowseJobs() {
       {!loading && error && (
         <div className="browse-jobs-state">
           <AlertCircle size={38} />
-          <h3>Unable to load jobs</h3>
+
+          <h3>Unable to load projects</h3>
           <p>{error}</p>
 
-          <button onClick={fetchJobs}>
-            Try Again
+          <button type="button" onClick={fetchJobs}>
+            <RefreshCw size={15} />
+            Try again
           </button>
         </div>
       )}
 
-      {/* JOBS */}
+      {/* JOB LIST */}
       {!loading && !error && (
         <div className="browse-jobs-list">
           {filteredJobs.length > 0 ? (
-            filteredJobs.map((job) => (
-              <article
-                className="browse-job-card"
-                key={job.id}
-              >
+            filteredJobs.map((job) => {
+              const client = getJobClient(job);
+              const budget = getJobBudget(job);
+
+              return (
+                <article className="browse-job-card" key={job.id}>
+
                   <div className="browse-job-main">
-                    <div className="browse-job-top">
-                      <div className="browse-job-icon"><BriefcaseBusiness size={21} /></div>
-                      <div className="browse-job-heading">
-                        <div className="browse-job-title-row">
-                          <h3>{job.title}</h3>
-                          <span className="browse-job-status"><span className="browse-status-dot" />Open</span>
-                        </div>
-                        <span className="browse-job-id">Project #{job.id}</span>
+
+                    {/* CLIENT */}
+                    <div className="browse-job-poster">
+                      <button type="button" className="browse-job-poster-avatar profile-trigger" onClick={() => setProfileUserId(client.userId)} aria-label={`View ${client.companyName} profile`}>
+                        <ProfileAvatar userId={client.userId} name={client.companyName} imageUrl={client.profileImageUrl} />
+                      </button>
+
+                      <div>
+                        <span>Posted by</span>
+                        <strong>{client.companyName}</strong>
                       </div>
                     </div>
 
+                    {/* TITLE */}
+                    <div className="browse-job-top">
+                      <div className="browse-job-icon">
+                        <BriefcaseBusiness size={21} />
+                      </div>
+
+                      <div className="browse-job-heading">
+                        <div className="browse-job-title-row">
+                          <h3>{job.title}</h3>
+
+                          <span className="browse-job-status">
+                            <span className="browse-status-dot" />
+                            Open
+                          </span>
+                        </div>
+
+                        <span className="browse-job-id">
+                          Project #{job.id}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* DESCRIPTION */}
                     <p className="browse-job-description">
-                      {job.description?.length > 220 ? `${job.description.slice(0, 220)}...` : job.description}
+                      {job.description?.length > 230
+                        ? `${job.description.slice(0, 230)}...`
+                        : job.description}
                     </p>
 
+                    {/* PROJECT DETAILS */}
                     <div className="browse-job-meta">
-                      <span><CalendarDays size={15} />Posted {formatDate(job.createdAt)}</span>
-                      {job.clientName && <span>Posted by <strong>{job.clientName}</strong></span>}
+                      <span>
+                        <CalendarDays size={15} />
+                        Posted {formatDate(job.createdAt)}
+                      </span>
+
+                      <span>
+                        <Clock size={15} />
+                        Due {formatDate(job.deadline)}
+                      </span>
+
+                      <span>
+                        {job.isRemote ? (
+                          <>
+                            <Globe size={15} />
+                            Remote
+                          </>
+                        ) : (
+                          <>
+                            <MapPin size={15} />
+                            {job.location || "Location not specified"}
+                          </>
+                        )}
+                      </span>
+
+                      <span>
+                        <BriefcaseBusiness size={15} />
+                        {getContractLabel(job)}
+                      </span>
+                    </div>
+
+                    {/* CATEGORY */}
+                    <div className="browse-job-extra">
+                      <span className="browse-job-category">
+                        <Tag size={13} />
+                        {getCategoryName(job)}
+                      </span>
+
+                      {job.requiredSkills?.length > 0 && (
+                        <div className="browse-job-skills">
+                          {job.requiredSkills.slice(0, 6).map((skill, index) => (
+                            <span key={`${skill}-${index}`}>
+                              {skill}
+                            </span>
+                          ))}
+
+                          {job.requiredSkills.length > 6 && (
+                            <span>
+                              +{job.requiredSkills.length - 6} more
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
 
+                  {/* BUDGET AND ACTION */}
                   <aside className="browse-job-side">
-                    <span className="browse-job-budget-label">Project budget</span>
-                    <strong className="browse-job-budget">ETB {formatBudget(job.budget)}</strong>
-                    <button className="browse-job-view" onClick={() => setSelectedJob(job)}>
-                      View project <ArrowUpRight size={16} />
+                    <span className="browse-job-budget-label">
+                      {budget.label}
+                    </span>
+
+                    <strong className="browse-job-budget">
+                      {budget.value}
+                    </strong>
+
+                    <button
+                      type="button"
+                      className="browse-job-view"
+                      onClick={() => setSelectedJob(job)}
+                    >
+                      View details
+                      <ArrowUpRight size={16} />
                     </button>
                   </aside>
-              </article>
-            ))
+                </article>
+              );
+            })
           ) : (
             <div className="browse-jobs-state browse-empty-state">
               <BriefcaseBusiness size={42} />
-              <h3>No jobs found</h3>
+
+              <h3>No matching projects</h3>
 
               <p>
-                {search
-                  ? "Try another search term."
-                  : "There are currently no open projects. Check back later."}
+                {search || categoryFilter !== "all" || contractFilter !== "all"
+                  ? "Try adjusting your search or filters to find more opportunities."
+                  : "There are currently no open projects. Please check again later."}
               </p>
 
-              {search && (
-                <button onClick={() => setSearch("")}>
-                  Clear Search
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setCategoryFilter("all");
+                  setContractFilter("all");
+                }}
+              >
+                Clear filters
+              </button>
             </div>
           )}
         </div>
       )}
 
-      {/* JOB DETAILS */}
+      {/* JOB DETAILS MODAL */}
       {selectedJob && (
         <div
           className="browse-job-modal-overlay"
@@ -589,58 +769,186 @@ export default function BrowseJobs() {
         >
           <div
             className="browse-job-modal"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="browse-job-detail-title"
           >
+
+            {/* CLIENT INFORMATION */}
+            {(() => {
+              const client = getJobClient(selectedJob);
+
+              return (
+                <section className="browse-job-client">
+                  <button type="button" className="browse-job-client-avatar profile-trigger" onClick={() => { setSelectedJob(null); setProfileUserId(client.userId); }} aria-label={`View ${client.companyName} profile`}>
+                    <ProfileAvatar userId={client.userId} name={client.companyName} imageUrl={client.profileImageUrl} />
+                  </button>
+
+                  <div className="browse-job-client-info">
+                    <span className="browse-job-client-label">
+                      PROJECT POSTED BY
+                    </span>
+
+                    <h3>{client.companyName}</h3>
+
+                    {(client.location ||
+                      /^https?:\/\//i.test(client.website)) && (
+                      <div className="browse-job-client-meta">
+                        {client.location && (
+                          <span>
+                            <MapPin size={13} />
+                            {client.location}
+                          </span>
+                        )}
+
+                        {/^https?:\/\//i.test(client.website) && (
+                          <a
+                            href={client.website}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <Globe size={13} />
+                            Website
+                            <ExternalLink size={12} />
+                          </a>
+                        )}
+                      </div>
+                    )}
+
+                    <p>
+                      {client.description ||
+                        "No additional client information is available."}
+                    </p>
+                  </div>
+                </section>
+              );
+            })()}
+
+            {/* MODAL HEADER */}
             <div className="browse-job-modal-header">
               <div>
-                <span>JOB DETAILS</span>
-                <h2>{selectedJob.title}</h2>
+                <span>PROJECT DETAILS</span>
+                <h2 id="browse-job-detail-title">
+                  {selectedJob.title}
+                </h2>
               </div>
 
               <button
+                type="button"
                 onClick={() => setSelectedJob(null)}
-                aria-label="Close job details"
+                aria-label="Close project details"
               >
                 <X size={21} />
               </button>
             </div>
 
-            <div className="browse-job-modal-budget">
-              <div className="browse-budget-icon">
-                <Wallet size={21} />
-              </div>
+            {/* BUDGET */}
+            {(() => {
+              const budget = getJobBudget(selectedJob);
 
-              <div>
-                <span>Client's Budget</span>
-                <strong>
-                  {formatBudget(selectedJob.budget)} ETB
-                </strong>
-              </div>
+              return (
+                <div className="browse-job-modal-budget">
+                  <div className="browse-budget-icon">
+                    <Wallet size={21} />
+                  </div>
 
-              <span className="browse-job-status">
-                Open
-              </span>
-            </div>
+                  <div>
+                    <span>{budget.label}</span>
+                    <strong>{budget.value}</strong>
+                  </div>
 
+                  <span className="browse-job-status">
+                    Open
+                  </span>
+                </div>
+              );
+            })()}
+
+            {/* DESCRIPTION */}
             <div className="browse-job-modal-description">
-              <h3>Project Description</h3>
+              <h3>
+                <FileText size={17} />
+                Project Description
+              </h3>
+
               <p>{selectedJob.description}</p>
             </div>
 
-            <div className="browse-job-modal-date">
-              <CalendarDays size={17} />
-              Posted on {formatDate(selectedJob.createdAt)}
+            {/* PROJECT INFORMATION */}
+            <div className="browse-job-modal-extra">
+              <h3>Project Information</h3>
+
+              <div className="browse-job-information-grid">
+                <p>
+                  <Tag size={15} />
+                  <span>Category</span>
+                  <strong>{getCategoryName(selectedJob)}</strong>
+                </p>
+
+                <p>
+                  <CalendarDays size={15} />
+                  <span>Deadline</span>
+                  <strong>{formatDate(selectedJob.deadline)}</strong>
+                </p>
+
+                <p>
+                  <CalendarDays size={15} />
+                  <span>Posted</span>
+                  <strong>{formatDate(selectedJob.createdAt)}</strong>
+                </p>
+              </div>
+
+              {/* SKILLS */}
+              {selectedJob.requiredSkills?.length > 0 && (
+                <>
+                  <h3>Required Skills</h3>
+
+                  <div className="browse-job-skills">
+                    {selectedJob.requiredSkills.map((skill, index) => (
+                      <span key={`${skill}-${index}`}>
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {/* ATTACHMENTS */}
+              {selectedJob.attachments?.length > 0 && (
+                <>
+                  <h3>Project Attachments</h3>
+
+                  <div className="browse-job-attachments">
+                    {selectedJob.attachments.map((url, index) => (
+                      <a
+                        key={`${url}-${index}`}
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <Paperclip size={15} />
+                        Attachment {index + 1}
+                        <ExternalLink size={13} />
+                      </a>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
 
+            {/* ACTIONS */}
             <button
+              type="button"
               className="browse-job-apply-button"
               onClick={() => openProposalForm(selectedJob)}
             >
               <Send size={17} />
-              Send a Proposal
+              Submit a Proposal
             </button>
 
             <button
+              type="button"
               className="browse-job-modal-close"
               onClick={() => setSelectedJob(null)}
             >
@@ -650,7 +958,7 @@ export default function BrowseJobs() {
         </div>
       )}
 
-      {/* PROPOSAL FORM */}
+      {/* PROPOSAL MODAL */}
       {proposalJob && (
         <div
           className="browse-job-modal-overlay"
@@ -658,16 +966,25 @@ export default function BrowseJobs() {
         >
           <div
             className="browse-job-modal browse-proposal-modal"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="browse-proposal-title"
           >
+
             <div className="browse-job-modal-header">
               <div>
-                <span>APPLICATION</span>
-                <h2>Submit Your Proposal</h2>
+                <span>FREELANCER APPLICATION</span>
+
+                <h2 id="browse-proposal-title">
+                  Submit your proposal
+                </h2>
+
                 <p>{proposalJob.title}</p>
               </div>
 
               <button
+                type="button"
                 onClick={closeProposalForm}
                 disabled={submitting}
                 aria-label="Close proposal form"
@@ -676,13 +993,14 @@ export default function BrowseJobs() {
               </button>
             </div>
 
+            {/* CLIENT BUDGET */}
             <div className="browse-proposal-budget-info">
-              <span>Client's Budget</span>
-              <strong>
-                {formatBudget(proposalJob.budget)} ETB
-              </strong>
+              <span>Client's {getJobBudget(proposalJob).label}</span>
+
+              <strong>{getJobBudget(proposalJob).value}</strong>
             </div>
 
+            {/* PROPOSAL FORM */}
             <form onSubmit={handleProposalSubmit}>
               <div className="browse-proposal-field">
                 <label htmlFor="coverLetter">
@@ -694,9 +1012,10 @@ export default function BrowseJobs() {
                   name="coverLetter"
                   value={proposalData.coverLetter}
                   onChange={handleProposalChange}
-                  placeholder="Introduce yourself, describe your relevant experience, and explain how you will complete this project..."
+                  placeholder="Introduce yourself, explain your relevant experience, and describe how you would approach this project..."
                   rows={6}
                   minLength={20}
+                  maxLength={3000}
                   required
                   disabled={submitting}
                 />
@@ -709,7 +1028,9 @@ export default function BrowseJobs() {
               <div className="browse-proposal-grid">
                 <div className="browse-proposal-field">
                   <label htmlFor="bidAmount">
-                    Your Bid (ETB)
+                    {proposalJob.contractType === "HOURLY"
+                      ? "Your Hourly Rate (ETB)"
+                      : "Your Proposed Bid (ETB)"}
                   </label>
 
                   <input
@@ -720,7 +1041,7 @@ export default function BrowseJobs() {
                     step="0.01"
                     value={proposalData.bidAmount}
                     onChange={handleProposalChange}
-                    placeholder="Your price"
+                    placeholder="Enter your price"
                     required
                     disabled={submitting}
                   />
@@ -728,7 +1049,7 @@ export default function BrowseJobs() {
 
                 <div className="browse-proposal-field">
                   <label htmlFor="deliveryTime">
-                    Delivery (Days)
+                    Delivery Time (Days)
                   </label>
 
                   <div className="browse-proposal-input-icon">
@@ -751,14 +1072,14 @@ export default function BrowseJobs() {
               </div>
 
               {proposalError && (
-                <div className="browse-proposal-error">
+                <div className="browse-proposal-error" role="alert">
                   <AlertCircle size={17} />
                   {proposalError}
                 </div>
               )}
 
               {proposalSuccess && (
-                <div className="browse-proposal-success">
+                <div className="browse-proposal-success" role="status">
                   <CheckCircle2 size={18} />
                   {proposalSuccess}
                 </div>
@@ -775,12 +1096,12 @@ export default function BrowseJobs() {
                       size={18}
                       className="browse-jobs-spinner"
                     />
-                    Submitting Proposal...
+                    Submitting...
                   </>
                 ) : proposalSuccess ? (
                   <>
                     <CheckCircle2 size={18} />
-                    Submitted Successfully
+                    Submitted successfully
                   </>
                 ) : (
                   <>
@@ -802,6 +1123,7 @@ export default function BrowseJobs() {
           </div>
         </div>
       )}
+      {profileUserId && <PublicProfileModal userId={profileUserId} onClose={() => setProfileUserId(null)} />}
     </section>
   );
 }

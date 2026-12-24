@@ -3,7 +3,9 @@ const express = require("express");
 const authenticate = require("../middleware/auth.middleware");
 const authorize = require("../middleware/role.middleware");
 
-const { getMyFreelancerProfile, createMyFreelancerProfile, updateMyFreelancerProfile,
+const { uploadCertificate, uploadPortfolio, uploadProfileImage } = require("../middleware/upload.middleware");
+
+const { getPublicProfileController, getMyFreelancerProfile, createMyFreelancerProfile, updateMyFreelancerProfile,
         getMyClientProfile, createMyClientProfile, updateMyClientProfile } = require("./profile.controller");
 const { getMyExperiences, createMyExperience, updateMyExperience, deleteMyExperience } = require("./experience.controller");
 const { getMyEducations, createMyEducation, updateMyEducation, deleteMyEducation } = require("./education.controller");
@@ -11,6 +13,8 @@ const { getMyCertifications, createMyCertification, updateMyCertification, delet
 const { getMyPortfolio, createMyPortfolioItem, updateMyPortfolioItem, deleteMyPortfolioItem } = require("./portfolio.controller");
 
 const router = express.Router();
+
+router.get("/public/:userId", authenticate, getPublicProfileController);
 
 router.get(
     "/freelancer/me",
@@ -23,6 +27,7 @@ router.post(
     "/freelancer/me",
     authenticate,
     authorize("FREELANCER"),
+    uploadProfileImage.single("profileImage"),
     createMyFreelancerProfile
 );
 
@@ -30,6 +35,7 @@ router.put(
     "/freelancer/me",
     authenticate,
     authorize("FREELANCER"),
+    uploadProfileImage.single("profileImage"),
     updateMyFreelancerProfile
 );
 
@@ -101,6 +107,7 @@ router.post(
     "/freelancer/certifications",
     authenticate,
     authorize("FREELANCER"),
+    uploadCertificate.single("certificate"),
     createMyCertification
 );
 
@@ -108,6 +115,7 @@ router.put(
     "/freelancer/certifications/:id",
     authenticate,
     authorize("FREELANCER"),
+    uploadCertificate.single("certificate"),
     updateMyCertification
 );
 
@@ -130,6 +138,7 @@ router.post(
     "/freelancer/portfolio",
     authenticate,
     authorize("FREELANCER"),
+    uploadPortfolio.single("file"),
     createMyPortfolioItem
 );
 
@@ -137,6 +146,7 @@ router.put(
     "/freelancer/portfolio/:id",
     authenticate,
     authorize("FREELANCER"),
+    uploadPortfolio.single("file"),
     updateMyPortfolioItem
 );
 
@@ -159,6 +169,7 @@ router.post(
     "/client/me",
     authenticate,
     authorize("CLIENT"),
+    uploadProfileImage.single("profileImage"),
     createMyClientProfile
 );
 
@@ -166,6 +177,7 @@ router.put(
     "/client/me",
     authenticate,
     authorize("CLIENT"),
+    uploadProfileImage.single("profileImage"),
     updateMyClientProfile
 );
 

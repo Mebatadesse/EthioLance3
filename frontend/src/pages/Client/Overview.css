@@ -15,6 +15,12 @@
   gap: 20px;
   margin-bottom: 27px;
 }
+.ethio-overview-welcome-actions { display: inline-flex; align-items: center; gap: 9px; }
+.ethio-overview-refresh { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid #eee6dc; border-radius: 9px; background: #fff; color: #89631e; cursor: pointer; }
+.ethio-overview-refresh:disabled { opacity: .55; cursor: wait; }
+.ethio-overview-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 15px; padding: 11px 13px; border: 1px solid #eccaca; border-radius: 9px; background: #fff7f7; color: #963c3c; font-size: 11px; }
+.ethio-overview-error button { border: 0; background: transparent; color: #8c3333; font-size: 10px; font-weight: 750; cursor: pointer; }
+.ethio-overview-loading { display: flex; min-height: 155px; align-items: center; justify-content: center; gap: 9px; color: #828996; font-size: 11px; }
 
 .ethio-overview-eyebrow {
   color: #b77a12;
@@ -317,6 +323,8 @@
   font-size: 12px;
   font-weight: 800;
 }
+.ethio-overview-freelancer-avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.ethio-overview-freelancer-avatar.profile-trigger { padding: 0; border: 0; cursor: pointer; }
 
 .ethio-overview-proposal-info {
   display: flex;
@@ -509,6 +517,9 @@
     align-items: flex-start;
     flex-direction: column;
   }
+
+  .ethio-overview-welcome-actions { width: 100%; }
+  .ethio-overview-post-btn { flex: 1; }
 
   .ethio-overview-post-btn {
     width: 100%;

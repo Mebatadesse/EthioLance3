@@ -12,7 +12,6 @@ import {
   WalletCards,
   ReceiptText,
   CircleUserRound,
-  Images,
   SlidersHorizontal,
   ChevronDown,
   LogOut,
@@ -22,6 +21,7 @@ import {
   X,
   Sun,
   Moon,
+  Repeat2,
 } from "lucide-react";
 
 import Dashboard from "./sections/Dashboard";
@@ -37,6 +37,9 @@ import Portfolio from "./sections/Portfolio";
 import SettingsPage from "./sections/Settings";
 
 import "./DashboardPage.css";
+import NotificationBadge from "../components/Notifications/NotificationBadge";
+import ProfileAvatar from "../components/ProfileAvatar/ProfileAvatar";
+import { apiRequest, switchAccountRole } from "../services/api";
 
 function getSavedUser() {
   try {
@@ -64,10 +67,12 @@ function DashboardPage({ role = "FREELANCER" }) {
 
   const [expandedMenu, setExpandedMenu] = useState({
     financial: false,
-    profile: false,
   });
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [hasClientProfile, setHasClientProfile] = useState(false);
+  const [switchingRole, setSwitchingRole] = useState(false);
+  const [roleSwitchError, setRoleSwitchError] = useState("");
 
   // AUTHENTICATION
   useEffect(() => {
@@ -80,6 +85,16 @@ function DashboardPage({ role = "FREELANCER" }) {
 
     setUser(savedUser);
   }, [navigate, role]);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/auth/roles")
+      .then(({ profiles }) => {
+        if (active) setHasClientProfile(Boolean(profiles?.CLIENT));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   // CLOSE PROFILE DROPDOWN
   useEffect(() => {
@@ -118,8 +133,8 @@ function DashboardPage({ role = "FREELANCER" }) {
         { label: "Browse Jobs", icon: Compass },
         { label: "My Proposals", icon: ClipboardList },
         { label: "My Contracts", icon: BriefcaseBusiness },
-        { label: "Messages", icon: MessageCircle, count: 3 },
-        { label: "Notifications", icon: Bell, count: 3 },
+        { label: "Messages", icon: MessageCircle },
+        { label: "Notifications", icon: Bell },
       ],
     },
     {
@@ -144,13 +159,6 @@ function DashboardPage({ role = "FREELANCER" }) {
         {
           label: "My Profile",
           icon: CircleUserRound,
-          id: "profile",
-          children: [
-            {
-              label: "Portfolio",
-              icon: Images,
-            },
-          ],
         },
         {
           label: "Settings",
@@ -176,6 +184,18 @@ function DashboardPage({ role = "FREELANCER" }) {
     setActiveSection(section);
     setProfileMenuOpen(false);
     setSidebarOpen(false);
+  };
+
+  const handleSwitchRole = async () => {
+    setSwitchingRole(true);
+    setRoleSwitchError("");
+    try {
+      await switchAccountRole("CLIENT");
+      navigate("/client-dashboard", { replace: true });
+    } catch (error) {
+      setRoleSwitchError(error.message || "Unable to switch account mode. Please try again.");
+      setSwitchingRole(false);
+    }
   };
 
   const toggleSubmenu = (menuId) => {
@@ -212,8 +232,6 @@ function DashboardPage({ role = "FREELANCER" }) {
     user?.name?.split(" ")[0] ||
     "there";
 
-  const userInitial = displayName.charAt(0).toUpperCase();
-
   // ACTIVE SECTION
   const renderActiveSection = () => {
     switch (activeSection) {
@@ -236,10 +254,10 @@ function DashboardPage({ role = "FREELANCER" }) {
         return <MyContracts onNavigate={handleNavigation} />;
 
       case "Messages":
-        return <Messages />;
+        return <Messages onNavigate={handleNavigation} />;
 
       case "Notifications":
-        return <Notifications />;
+        return <Notifications onNavigate={handleNavigation} />;
 
       case "Earnings & Payments":
         return <Earnings />;
@@ -481,7 +499,7 @@ function DashboardPage({ role = "FREELANCER" }) {
               aria-label="Notifications"
             >
               <Bell size={20} />
-              <span className="freelancer-notification-dot" />
+              <NotificationBadge className="freelancer-notification-dot" />
             </button>
 
             {/* PROFILE DROPDOWN */}
@@ -502,7 +520,7 @@ function DashboardPage({ role = "FREELANCER" }) {
                 title="Account menu"
               >
                 <div className="freelancer-avatar">
-                  {userInitial}
+                  <ProfileAvatar userId={user?.id || user?.userId} name={displayName} imageUrl={user?.profileImageUrl} />
                 </div>
 
                 <div className="freelancer-profile-info">
@@ -524,7 +542,7 @@ function DashboardPage({ role = "FREELANCER" }) {
 
                   <div className="freelancer-profile-dropdown-header">
                     <div className="freelancer-avatar">
-                      {userInitial}
+                      <ProfileAvatar userId={user?.id || user?.userId} name={displayName} imageUrl={user?.profileImageUrl} />
                     </div>
 
                     <div>
@@ -537,6 +555,17 @@ function DashboardPage({ role = "FREELANCER" }) {
                   </div>
 
                   <div className="freelancer-profile-dropdown-divider" />
+
+                  {hasClientProfile && (
+                    <>
+                      <button type="button" onClick={handleSwitchRole} disabled={switchingRole}>
+                        <Repeat2 size={18} />
+                        <span>{switchingRole ? "Switching…" : "Switch to Business"}</span>
+                      </button>
+                      {roleSwitchError && <p className="account-role-menu-error" role="alert">{roleSwitchError}</p>}
+                      <div className="freelancer-profile-dropdown-divider" />
+                    </>
+                  )}
 
                   <button
                     type="button"

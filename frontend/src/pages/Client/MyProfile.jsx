@@ -1,8 +1,9 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   UserRound,
   Mail,
+  Phone,
   MapPin,
   Building2,
   Globe,
@@ -11,16 +12,19 @@ import {
   Save,
   X,
   BriefcaseBusiness,
+  Camera,
 } from "lucide-react";
 import "./MyProfile.css";
 
 // API CONFIGURATION
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
-).replace(/\/api\/?$/, "").replace(/\/$/, "");
+).replace(/\/+$/, "");
 
 const PROFILE_ENDPOINT = `${API_BASE_URL}/api/profiles/client/me`;
+const USER_ENDPOINT = `${API_BASE_URL}/api/users/me`;
 
+// READ API RESPONSE
 const readResponse = async (response) => {
   try {
     return await response.json();
@@ -29,6 +33,7 @@ const readResponse = async (response) => {
   }
 };
 
+// DEFAULT PROFILE
 const defaultProfile = {
   firstName: "",
   lastName: "",
@@ -38,6 +43,7 @@ const defaultProfile = {
   location: "",
   website: "",
   bio: "",
+  profileImageUrl: "",
 };
 
 // GET SAVED USER
@@ -51,6 +57,28 @@ const getSavedUser = () => {
   } catch (error) {
     console.error("Could not load user:", error);
     return {};
+  }
+};
+
+// UPDATE SAVED USER
+const updateSavedUser = (updatedFields) => {
+  try {
+    const user = getSavedUser();
+    const updatedUser = { ...user, ...updatedFields };
+
+    if (localStorage.getItem("ethioLanceUser")) {
+      localStorage.setItem(
+        "ethioLanceUser",
+        JSON.stringify(updatedUser)
+      );
+    } else {
+      sessionStorage.setItem(
+        "ethioLanceUser",
+        JSON.stringify(updatedUser)
+      );
+    }
+  } catch (error) {
+    console.error("Could not update saved user:", error);
   }
 };
 
@@ -74,7 +102,13 @@ export default function MyProfile() {
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
 
-  // LOAD CLIENT PROFILE FROM BACKEND
+  const [profileImagePreview, setProfileImagePreview] = useState("");
+  const [photoMenuOpen, setPhotoMenuOpen] = useState(false);
+
+  const photoUploadInput = useRef(null);
+  const photoCameraInput = useRef(null);
+
+  // LOAD CLIENT AND USER PROFILE
   useEffect(() => {
     let cancelled = false;
 
@@ -82,54 +116,90 @@ export default function MyProfile() {
       setIsLoading(true);
 
       try {
-        const user = getSavedUser();
+        const savedUser = getSavedUser();
         const token = getToken();
 
         if (!token) {
-          throw new Error("Authentication token not found. Please log in again.");
-        }
-
-        if (user.role && user.role !== "CLIENT") {
-          throw new Error("This profile is only available to client accounts.");
-        }
-
-        const response = await fetch(PROFILE_ENDPOINT, {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        });
-
-        const data = await readResponse(response);
-
-        if (!response.ok && response.status !== 404) {
           throw new Error(
-            data.message || "Failed to load your client profile."
+            "Authentication token not found. Please log in again."
           );
         }
 
-        // ACCOUNT INFORMATION COMES FROM THE USER
-        // COMPANY INFORMATION COMES FROM CLIENT PROFILE
+        if (savedUser.role && savedUser.role !== "CLIENT") {
+          throw new Error(
+            "This profile is only available to client accounts."
+          );
+        }
+
+        const headers = {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        };
+
+        // Fetch account information from User table
+        const userResponse = await fetch(USER_ENDPOINT, {
+          method: "GET",
+          headers,
+        });
+
+        const userData = await readResponse(userResponse);
+
+        if (!userResponse.ok) {
+          throw new Error(
+            userData.message || "Failed to load account information."
+          );
+        }
+
+        const accountUser = userData.user || {};
+
+        // Fetch company information from ClientProfile table
+        const profileResponse = await fetch(PROFILE_ENDPOINT, {
+          method: "GET",
+          headers,
+        });
+
+        const profileData = await readResponse(profileResponse);
+
+        if (!profileResponse.ok && profileResponse.status !== 404) {
+          throw new Error(
+            profileData.message || "Failed to load your client profile."
+          );
+        }
+
         const initialProfile = {
           ...defaultProfile,
 
-          firstName: user.firstName || "",
-          lastName: user.lastName || "",
-          email: user.email || "",
-          phone: user.phone || "",
+          // User table information
+          firstName: accountUser.firstName || "",
+          lastName: accountUser.lastName || "",
+          email: accountUser.email || "",
+          phone: accountUser.phone || "",
 
-          companyName: data.profile?.companyName || "",
-          location: data.profile?.location || "",
-          website: data.profile?.website || "",
-          bio: data.profile?.bio || "",
+          // ClientProfile table information
+          companyName: profileData.profile?.companyName || "",
+          location: profileData.profile?.location || "",
+          website: profileData.profile?.website || "",
+          bio: profileData.profile?.bio || "",
+          profileImageUrl:
+            profileData.profile?.profileImageUrl || "",
         };
 
         if (cancelled) return;
 
+        updateSavedUser({
+          firstName: initialProfile.firstName,
+          lastName: initialProfile.lastName,
+          email: initialProfile.email,
+          phone: initialProfile.phone,
+        });
+
         setProfile(initialProfile);
         setFormData(initialProfile);
-        setProfileExists(response.ok && Boolean(data.profile));
+        setProfileImagePreview(initialProfile.profileImageUrl);
+
+        setProfileExists(
+          profileResponse.ok && Boolean(profileData.profile)
+        );
       } catch (error) {
         console.error("LOAD CLIENT PROFILE ERROR:", error);
 
@@ -161,7 +231,93 @@ export default function MyProfile() {
     }));
   };
 
-  // SAVE PROFILE TO BACKEND
+  // PROFILE IMAGE VALIDATION
+  const handleProfileImageChange = (event) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setMessage("Choose a JPG, PNG, or WEBP image.");
+      setMessageType("error");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage("Profile pictures must be 5 MB or smaller.");
+      setMessageType("error");
+      event.target.value = "";
+      return;
+    }
+
+    event.target.value = "";
+    setMessage("");
+    setMessageType("");
+
+    void uploadProfileImage(file);
+  };
+
+  // UPLOAD PROFILE IMAGE
+  const uploadProfileImage = async (file) => {
+    const token = getToken();
+
+    if (!token) {
+      setMessage("Your session has expired. Please log in again.");
+      setMessageType("error");
+      return;
+    }
+
+    const body = new FormData();
+
+    body.append("companyName", profile.companyName || "");
+    body.append("location", profile.location || "");
+    body.append("website", profile.website || "");
+    body.append("bio", profile.bio || "");
+    body.append("profileImage", file);
+
+    setIsSaving(true);
+
+    try {
+      const response = await fetch(PROFILE_ENDPOINT, {
+        method: profileExists ? "PUT" : "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body,
+      });
+
+      const data = await readResponse(response);
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to update your profile photo."
+        );
+      }
+
+      const updated = {
+        ...profile,
+        profileImageUrl:
+          data.profile?.profileImageUrl || profile.profileImageUrl,
+      };
+
+      setProfile(updated);
+      setFormData(updated);
+      setProfileImagePreview(updated.profileImageUrl);
+      setProfileExists(true);
+
+      setMessage("Profile picture updated.");
+      setMessageType("success");
+    } catch (error) {
+      console.error("PROFILE IMAGE ERROR:", error);
+      setMessage(error.message || "Unable to update your profile photo.");
+      setMessageType("error");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // SAVE PROFILE
   const handleSave = async (event) => {
     event.preventDefault();
 
@@ -178,22 +334,43 @@ export default function MyProfile() {
 
     const updatedProfile = {
       ...formData,
+      phone: formData.phone.trim(),
       companyName: formData.companyName.trim(),
       location: formData.location.trim(),
       website: formData.website.trim(),
       bio: formData.bio.trim(),
     };
 
-    // Only send fields supported by your clientProfile model.
-    const payload = {
-      companyName: updatedProfile.companyName,
-      location: updatedProfile.location,
-      website: updatedProfile.website,
-      bio: updatedProfile.bio,
-    };
+    setIsSaving(true);
 
     try {
-      setIsSaving(true);
+      // STEP 1: SAVE PHONE NUMBER IN USER TABLE
+      const userResponse = await fetch(USER_ENDPOINT, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          phone: updatedProfile.phone || null,
+        }),
+      });
+
+      const userData = await readResponse(userResponse);
+
+      if (!userResponse.ok) {
+        throw new Error(
+          userData.message || "Failed to update your phone number."
+        );
+      }
+
+      // STEP 2: SAVE COMPANY INFORMATION IN CLIENT PROFILE
+      const payload = {
+        companyName: updatedProfile.companyName,
+        location: updatedProfile.location,
+        website: updatedProfile.website,
+        bio: updatedProfile.bio,
+      };
 
       const response = await fetch(PROFILE_ENDPOINT, {
         method: profileExists ? "PUT" : "POST",
@@ -208,22 +385,44 @@ export default function MyProfile() {
 
       if (!response.ok) {
         throw new Error(
-          data.message || "Failed to save your profile."
+          data.message ||
+            "Phone number was saved, but the client profile could not be updated."
         );
       }
 
       const savedProfile = {
         ...updatedProfile,
-        companyName: data.profile?.companyName ?? payload.companyName,
-        location: data.profile?.location ?? payload.location,
-        website: data.profile?.website ?? payload.website,
-        bio: data.profile?.bio ?? payload.bio,
+
+        phone: userData.user?.phone ?? updatedProfile.phone,
+
+        companyName:
+          data.profile?.companyName ?? payload.companyName,
+
+        location:
+          data.profile?.location ?? payload.location,
+
+        website:
+          data.profile?.website ?? payload.website,
+
+        bio:
+          data.profile?.bio ?? payload.bio,
+
+        profileImageUrl:
+          data.profile?.profileImageUrl ||
+          profile.profileImageUrl,
       };
 
+      // Update local state
       setProfile(savedProfile);
       setFormData(savedProfile);
+      setProfileImagePreview(savedProfile.profileImageUrl);
       setProfileExists(true);
       setIsEditing(false);
+
+      // Keep saved account information in sync
+      updateSavedUser({
+        phone: savedProfile.phone,
+      });
 
       setMessage("Your profile has been saved successfully.");
       setMessageType("success");
@@ -240,6 +439,7 @@ export default function MyProfile() {
   // CANCEL EDITING
   const handleCancel = () => {
     setFormData(profile);
+    setProfileImagePreview(profile.profileImageUrl || "");
     setIsEditing(false);
     setMessage("");
   };
@@ -270,13 +470,7 @@ export default function MyProfile() {
     <div className="ethio-client-profile">
       <div className="ethio-client-profile-header">
         <div>
-          <span className="ethio-client-profile-eyebrow">
-            ACCOUNT MANAGEMENT
-          </span>
-
           <h1>My Profile</h1>
-
-          <p>Manage your personal and company information.</p>
         </div>
 
         {!isEditing && (
@@ -307,7 +501,71 @@ export default function MyProfile() {
       <div className="ethio-profile-layout">
         {/* PROFILE SUMMARY */}
         <section className="ethio-profile-card ethio-profile-summary">
-          <div className="ethio-profile-avatar">{initials}</div>
+          <div className="ethio-profile-avatar-wrap">
+            <div className="ethio-profile-avatar">
+              {profile.profileImageUrl ? (
+                <img
+                  src={profile.profileImageUrl}
+                  alt={`${fullName} profile`}
+                />
+              ) : (
+                initials
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="ethio-client-avatar-edit"
+              disabled={isSaving}
+              onClick={() => setPhotoMenuOpen((open) => !open)}
+              aria-label="Change profile photo"
+            >
+              <Camera size={15} />
+            </button>
+
+            {photoMenuOpen && (
+              <div className="ethio-client-photo-menu">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPhotoMenuOpen(false);
+                    photoCameraInput.current?.click();
+                  }}
+                >
+                  <Camera size={15} />
+                  Take a photo
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPhotoMenuOpen(false);
+                    photoUploadInput.current?.click();
+                  }}
+                >
+                  <UserRound size={15} />
+                  Upload a photo
+                </button>
+              </div>
+            )}
+
+            <input
+              ref={photoCameraInput}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              hidden
+              onChange={handleProfileImageChange}
+            />
+
+            <input
+              ref={photoUploadInput}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              hidden
+              onChange={handleProfileImageChange}
+            />
+          </div>
 
           <h2>{fullName}</h2>
 
@@ -321,6 +579,11 @@ export default function MyProfile() {
           <div className="ethio-profile-summary-item">
             <Mail size={17} />
             <span>{profile.email || "No email added"}</span>
+          </div>
+
+          <div className="ethio-profile-summary-item">
+            <Phone size={17} />
+            <span>{profile.phone || "No phone number added"}</span>
           </div>
 
           <div className="ethio-profile-summary-item">
@@ -344,7 +607,6 @@ export default function MyProfile() {
           <div className="ethio-profile-section-heading">
             <div>
               <h2>Personal Information</h2>
-              <p>Your account and contact details</p>
             </div>
 
             <UserRound size={22} />
@@ -390,19 +652,25 @@ export default function MyProfile() {
                 />
               </div>
 
+              {/* PHONE NUMBER - SAVED IN USER TABLE */}
               <div className="ethio-profile-field">
-                <label htmlFor="phone">Phone Number</label>
+                <label htmlFor="phone">
+                  <Phone size={15} />
+                  Phone Number
+                </label>
 
                 <input
                   id="phone"
                   name="phone"
+                  type="tel"
                   value={formData.phone}
-                  disabled
-                  placeholder="Phone number"
+                  onChange={handleChange}
+                  disabled={!isEditing}
+                  placeholder="+251 9XX XXX XXX"
                 />
               </div>
 
-              {/* DATABASE PROFILE INFORMATION */}
+              {/* CLIENT PROFILE INFORMATION */}
               <div className="ethio-profile-field">
                 <label htmlFor="companyName">Company Name</label>
 
@@ -449,7 +717,7 @@ export default function MyProfile() {
               <div className="ethio-profile-field ethio-profile-full-width">
                 <label htmlFor="bio">
                   <FileText size={15} />
-                  About You / Company
+                  Bio
                 </label>
 
                 <textarea

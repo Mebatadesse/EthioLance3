@@ -18,43 +18,32 @@ import {
 
 import "./MyProposals.css";
 
-const STORAGE_KEY = "ethioLanceMyProposals";
-const USER_KEY = "ethioLanceUser";
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+)
+  .replace(/\/api\/?$/, "")
+  .replace(/\/$/, "");
 
-// Get the currently logged-in user
-function getCurrentUserId() {
-  try {
-    const user =
-      JSON.parse(localStorage.getItem(USER_KEY) || "null") ||
-      JSON.parse(sessionStorage.getItem(USER_KEY) || "null");
-
-    return (
-      user?.userId ||
-      user?.id ||
-      user?.user?.userId ||
-      user?.user?.id ||
-      null
-    );
-  } catch (error) {
-    console.error("Unable to read current user:", error);
-    return null;
-  }
+function getAuthToken() {
+  return localStorage.getItem("ethioLanceToken") ||
+    sessionStorage.getItem("ethioLanceToken");
 }
 
-// Read proposals from browser storage
-function getStoredProposals() {
-  const localData = JSON.parse(
-    localStorage.getItem(STORAGE_KEY) || "[]"
-  );
+async function readResponse(response) {
+  const text = await response.text();
+  let data = {};
 
-  const sessionData = JSON.parse(
-    sessionStorage.getItem(STORAGE_KEY) || "[]"
-  );
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    throw new Error("The server returned an invalid response.");
+  }
 
-  return [
-    ...(Array.isArray(localData) ? localData : []),
-    ...(Array.isArray(sessionData) ? sessionData : []),
-  ];
+  if (!response.ok) {
+    throw new Error(data.message || `Request failed (${response.status})`);
+  }
+
+  return data;
 }
 
 // Normalize proposal data
@@ -113,97 +102,35 @@ function MyProposals() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedProposal, setSelectedProposal] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  // Load proposals belonging to the logged-in freelancer
-  const loadProposals = useCallback(() => {
+  // Load proposals from the backend for the signed-in freelancer.
+  const loadProposals = useCallback(async () => {
     setLoading(true);
+    setError("");
 
     try {
-      const currentUserId = getCurrentUserId();
+      const token = getAuthToken();
+      if (!token) throw new Error("Please log in to view your proposals.");
 
-      if (!currentUserId) {
-        setProposals([]);
-        return;
-      }
-
-      const saved = getStoredProposals();
-
-      const userProposals = saved.filter((proposal) => {
-        const freelancerId =
-          proposal.freelancerId ||
-          proposal.userId ||
-          proposal.freelancer?.id ||
-          proposal.freelancer?.userId;
-
-        return (
-          freelancerId &&
-          String(freelancerId) === String(currentUserId)
-        );
+      const response = await fetch(`${API_BASE_URL}/api/proposals/my`, {
+        headers: { Authorization: `Bearer ${token}` },
       });
-
-      // Remove duplicate proposals
-      const unique = new Map();
-
-      userProposals.forEach((proposal) => {
-        const normalized = normalizeProposal(proposal);
-
-        const key = String(
-          normalized.id ||
-          `${normalized.jobId}-${normalized.createdAt}`
-        );
-
-        unique.set(key, normalized);
-      });
-
-      const result = Array.from(unique.values()).sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() -
-          new Date(a.createdAt).getTime()
+      const data = await readResponse(response);
+      setProposals(
+        (Array.isArray(data.proposals) ? data.proposals : []).map(normalizeProposal)
       );
-
-      setProposals(result);
     } catch (error) {
       console.error("Error loading proposals:", error);
       setProposals([]);
+      setError(error.message || "Unable to load your proposals.");
     } finally {
       setLoading(false);
     }
   }, []);
 
-  // Initial load and automatic refresh
   useEffect(() => {
     loadProposals();
-
-    const handleUpdate = () => {
-      loadProposals();
-    };
-
-    const handleStorage = (event) => {
-      if (
-        event.key === STORAGE_KEY ||
-        event.key === USER_KEY
-      ) {
-        loadProposals();
-      }
-    };
-
-    window.addEventListener(
-      "ethioLanceProposalsUpdated",
-      handleUpdate
-    );
-
-    window.addEventListener("storage", handleStorage);
-    window.addEventListener("focus", handleUpdate);
-
-    return () => {
-      window.removeEventListener(
-        "ethioLanceProposalsUpdated",
-        handleUpdate
-      );
-
-      window.removeEventListener("storage", handleStorage);
-      window.removeEventListener("focus", handleUpdate);
-    };
   }, [loadProposals]);
 
   // Statistics
@@ -291,16 +218,11 @@ function MyProposals() {
       {/* HEADER */}
       <section className="ethio-myproposals-header">
         <div>
-          <span className="ethio-myproposals-eyebrow">
-            FREELANCER WORKSPACE
-          </span>
+        
 
           <h1>My Proposals</h1>
 
-          <p>
-            Track your applications and stay updated on your
-            freelance opportunities.
-          </p>
+        
         </div>
 
         <div className="ethio-myproposals-header-icon">
@@ -345,9 +267,7 @@ function MyProposals() {
         <div className="ethio-myproposals-toolbar">
           <div>
             <h2>Your Applications</h2>
-            <p>
-              Manage and track your submitted proposals.
-            </p>
+          
           </div>
 
           <div className="ethio-myproposals-search">
@@ -381,6 +301,8 @@ function MyProposals() {
             )
           )}
         </div>
+
+        {error && <p role="alert" className="ethio-myproposals-error">{error}</p>}
 
         {/* LOADING */}
         {loading ? (

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import "./RegisterPage.css";
+import { getProfileSetupPath } from "../services/profileSetupRouting";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -179,7 +180,7 @@ function RegisterPage({ onClose, onLoginClick }) {
         setRegistrationOtp("");
         setRegistrationOtpMessageType("success");
         setRegistrationResendCooldown(60);
-        setVerificationMessage(data.message || "Enter the verification code sent to your email.");
+        setVerificationMessage(data.message || "Your account has been created. Please verify your email address to continue.");
         return;
       }
 
@@ -209,7 +210,10 @@ function RegisterPage({ onClose, onLoginClick }) {
         return;
       }
 
-      saveLoggedInUser({ token: data.token, user: registeredUser });
+      await saveLoggedInUser(
+        { token: data.token, user: registeredUser },
+        { createProfile: true }
+      );
     } catch (error) {
       console.error("Registration error:", error);
 
@@ -221,7 +225,28 @@ function RegisterPage({ onClose, onLoginClick }) {
     }
   }
 
-  function saveLoggedInUser(data) {
+  async function ensureUserProfile(token, user) {
+    const profileType = user.role === "CLIENT" ? "client" : "freelancer";
+    const response = await fetch(
+      `${API_BASE_URL}/api/profiles/${profileType}/me`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({}),
+      }
+    );
+
+    // A 409 means a profile was already created for this account.
+    if (!response.ok && response.status !== 409) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.message || "Could not create your profile.");
+    }
+  }
+
+  async function saveLoggedInUser(data, { createProfile = false } = {}) {
     const { token, user } = data;
     if (!token || !user) throw new Error("The server did not return a login session.");
 
@@ -231,12 +256,26 @@ function RegisterPage({ onClose, onLoginClick }) {
     sessionStorage.removeItem("ethioLanceToken");
     sessionStorage.removeItem("ethioLanceUser");
     localStorage.removeItem("token");
+
+    if (createProfile) {
+      try {
+        await ensureUserProfile(token, user);
+      } catch (error) {
+        console.error("Profile creation error:", error);
+        setVerificationMessage(
+          "You are signed in, but we could not create your profile. Please try again from your dashboard."
+        );
+      }
+    }
+
     onClose?.();
 
     if (user.role === "CLIENT") {
-      navigate("/client-dashboard", { replace: true });
+      const setupPath = await getProfileSetupPath(user, token);
+      navigate(setupPath || "/client-dashboard", { replace: true });
     } else if (user.role === "FREELANCER") {
-      navigate("/freelancer-dashboard", { replace: true });
+      const setupPath = await getProfileSetupPath(user, token);
+      navigate(setupPath || "/freelancer-dashboard", { replace: true });
     } else {
       throw new Error("Your account has an unsupported role.");
     }
@@ -267,7 +306,7 @@ function RegisterPage({ onClose, onLoginClick }) {
       setVerificationMessage(data.message || "Enter the login verification code sent to your email.");
       return;
     }
-    saveLoggedInUser(data);
+    await saveLoggedInUser(data, { createProfile: true });
   }
 
   async function handleVerifyRegistrationOtp(event) {
@@ -292,7 +331,7 @@ function RegisterPage({ onClose, onLoginClick }) {
       setIsEmailVerified(true);
       setRegistrationOtpMessageType("success");
       setVerificationMessage("Email verified. Signing you in…");
-      saveLoggedInUser(data);
+      await saveLoggedInUser(data, { createProfile: true });
     } catch (error) {
       setRegistrationOtpMessageType("error");
       setVerificationMessage(error.message || "Email verified, but automatic login failed.");
@@ -329,7 +368,7 @@ function RegisterPage({ onClose, onLoginClick }) {
       if (!response.ok || !data.success) {
         throw new Error(data.message || "Could not verify the login code.");
       }
-      saveLoggedInUser(data);
+      await saveLoggedInUser(data, { createProfile: true });
     } catch (error) {
       setLoginOtpMessageType("error");
       setVerificationMessage(error.message || "Could not verify the login code.");

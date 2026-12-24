@@ -1,3 +1,4 @@
+
 const {
     getPortfolioItems,
     createPortfolioItem,
@@ -5,127 +6,130 @@ const {
     deletePortfolioItem,
 } = require("./portfolio.service");
 
+// GET my portfolio
 const getMyPortfolio = async (req, res) => {
+    const portfolioItems = await getPortfolioItems(req.user.userId);
+
+    return res.status(200).json({
+        success: true,
+        portfolioItems,
+    });
+};
+
+// Convert technologies from form-data string to array
+const parseTechnologies = (technologies) => {
+    if (technologies === undefined) return undefined;
+
+    if (Array.isArray(technologies)) return technologies;
+
     try {
-        const portfolioItems = await getPortfolioItems(req.user.userId);
+        const parsed = JSON.parse(technologies);
 
-        return res.status(200).json({
-            success: true,
-            portfolioItems,
-        });
-    } catch (error) {
-        console.error("GET PORTFOLIO ERROR:", error);
+        if (!Array.isArray(parsed)) {
+            throw new Error("Technologies must be an array");
+        }
 
-        return res.status(500).json({
-            success: false,
-            message: "Failed to retrieve portfolio items",
-        });
+        return parsed;
+    } catch {
+        const error = new Error(
+            "Technologies must be a valid JSON array"
+        );
+        error.statusCode = 400;
+        throw error;
     }
 };
 
+// CREATE portfolio item
 const createMyPortfolioItem = async (req, res) => {
-    try {
-        const portfolioItem = await createPortfolioItem(
-            req.user.userId,
-            req.body
-        );
+    const portfolioData = {
+        ...req.body,
+        technologies: parseTechnologies(req.body.technologies),
+    };
 
-        if (!portfolioItem) {
-            return res.status(404).json({
-                success: false,
-                message: "Freelancer profile not found",
-            });
-        }
+    const portfolioItem = await createPortfolioItem(
+        req.user.userId,
+        portfolioData,
+        req.file
+    );
 
-        return res.status(201).json({
-            success: true,
-            message: "Portfolio item added successfully",
-            portfolioItem,
-        });
-    } catch (error) {
-        console.error("CREATE PORTFOLIO ERROR:", error);
-
-        return res.status(500).json({
+    if (!portfolioItem) {
+        return res.status(404).json({
             success: false,
-            message: "Failed to add portfolio item",
+            message: "Freelancer profile not found",
         });
     }
+
+    return res.status(201).json({
+        success: true,
+        message: "Portfolio item added successfully",
+        portfolioItem,
+    });
 };
 
+// UPDATE portfolio item
 const updateMyPortfolioItem = async (req, res) => {
-    try {
-        const portfolioId = Number(req.params.id);
+    const portfolioId = Number(req.params.id);
 
-        if (!Number.isInteger(portfolioId) || portfolioId <= 0) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid portfolio ID",
-            });
-        }
-
-        const portfolioItem = await updatePortfolioItem(
-            req.user.userId,
-            portfolioId,
-            req.body
-        );
-
-        if (!portfolioItem) {
-            return res.status(404).json({
-                success: false,
-                message: "Portfolio item not found",
-            });
-        }
-
-        return res.status(200).json({
-            success: true,
-            message: "Portfolio item updated successfully",
-            portfolioItem,
-        });
-    } catch (error) {
-        console.error("UPDATE PORTFOLIO ERROR:", error);
-
-        return res.status(500).json({
+    if (!Number.isInteger(portfolioId) || portfolioId <= 0) {
+        return res.status(400).json({
             success: false,
-            message: "Failed to update portfolio item",
+            message: "Invalid portfolio ID",
         });
     }
+
+    const portfolioData = {
+        ...req.body,
+        technologies: parseTechnologies(req.body.technologies),
+    };
+
+    const portfolioItem = await updatePortfolioItem(
+        req.user.userId,
+        portfolioId,
+        portfolioData,
+        req.file
+    );
+
+    if (!portfolioItem) {
+        return res.status(404).json({
+            success: false,
+            message: "Portfolio item not found",
+        });
+    }
+
+    return res.status(200).json({
+        success: true,
+        message: "Portfolio item updated successfully",
+        portfolioItem,
+    });
 };
 
+// DELETE portfolio item
 const deleteMyPortfolioItem = async (req, res) => {
-    try {
-        const portfolioId = Number(req.params.id);
+    const portfolioId = Number(req.params.id);
 
-        if (!Number.isInteger(portfolioId) || portfolioId <= 0) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid portfolio ID",
-            });
-        }
-
-        const portfolioItem = await deletePortfolioItem(
-            req.user.userId,
-            portfolioId
-        );
-
-        if (!portfolioItem) {
-            return res.status(404).json({
-                success: false,
-                message: "Portfolio item not found",
-            });
-        }
-
-        return res.status(200).json({
-            success: true,
-            message: "Portfolio item deleted successfully",
-        });
-    } catch (error) {
-        console.error("DELETE PORTFOLIO ERROR:", error);
-
-        return res.status(500).json({
+    if (!Number.isInteger(portfolioId) || portfolioId <= 0) {
+        return res.status(400).json({
             success: false,
-            message: "Failed to delete portfolio item",
+            message: "Invalid portfolio ID",
         });
     }
+
+    const portfolioItem = await deletePortfolioItem(
+        req.user.userId,
+        portfolioId
+    );
+
+    if (!portfolioItem) {
+        return res.status(404).json({
+            success: false,
+            message: "Portfolio item not found",
+        });
+    }
+
+    return res.status(200).json({
+        success: true,
+        message: "Portfolio item deleted successfully",
+    });
 };
 
 module.exports = {

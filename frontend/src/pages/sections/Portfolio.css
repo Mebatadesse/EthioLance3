@@ -768,3 +768,51 @@ text-align:center
 .eth-portfolio-footer {
   padding-top: 10px;
 }
+
+/* Layout polish only: retain the Portfolio section's existing colors. */
+.eth-portfolio-page{max-width:1440px;margin:0 auto;padding:clamp(26px,3.2vw,44px)}
+.eth-portfolio-heading{margin-bottom:28px}
+.eth-portfolio-heading h1{line-height:1.2}
+.eth-portfolio-heading p{max-width:560px;line-height:1.65}
+.eth-portfolio-overview{gap:15px;margin-bottom:25px}
+.eth-portfolio-stat{min-height:82px;padding:15px 18px}
+.eth-project-grid{gap:18px}
+.eth-project-card{min-height:270px;padding:22px}
+.eth-project-card h3{line-height:1.4}
+.eth-project-card>p{line-height:1.7}
+.eth-project-actions button,.eth-content-tools button,.eth-portfolio-close,.eth-skill-entry>button{transition:transform 160ms ease,border-color 160ms ease,box-shadow 160ms ease}
+.eth-project-actions button:focus-visible,.eth-content-tools button:focus-visible,.eth-portfolio-close:focus-visible,.eth-skill-entry>button:focus-visible,.eth-portfolio-field input:focus-visible,.eth-portfolio-field textarea:focus-visible{outline:3px solid rgba(217,155,36,.35);outline-offset:2px}
+.eth-portfolio-empty{padding:40px}
+.eth-portfolio-modal{padding-top:28px;padding-bottom:22px}
+.eth-portfolio-modal-head{margin-bottom:30px}
+.eth-portfolio-fields{gap:22px}
+.eth-portfolio-field{gap:8px;line-height:1.45}
+.eth-portfolio-content-column{gap:13px}
+.eth-portfolio-footer{padding-top:18px}
+@media(max-width:900px){.eth-portfolio-page{padding:25px 20px}.eth-project-card{min-height:250px;padding:19px}.eth-portfolio-modal-head{margin-bottom:24px}}
+@media(max-width:650px){.eth-portfolio-page{padding:21px 14px}.eth-portfolio-heading{gap:14px}.eth-portfolio-overview{margin-bottom:18px}.eth-project-card{min-height:0;padding:18px}.eth-portfolio-modal{padding-top:20px;padding-bottom:16px}}
+@media(prefers-reduced-motion:reduce){.eth-project-actions button,.eth-content-tools button,.eth-portfolio-close,.eth-skill-entry>button{transition:none}}
+
+
+/* Portfolio presentation inside the profile card */
+.eth-portfolio-page{min-height:0;padding:0;background:transparent;color:#24211d}
+.eth-portfolio-heading{justify-content:flex-end;margin-bottom:18px}
+.eth-portfolio-primary{min-height:40px;padding:0 16px;border:1px solid #d99a25;border-radius:9px;background:#f4ad28;color:#241b0c;font-size:12px;font-weight:750;box-shadow:0 3px 9px rgba(194,130,23,.12)}
+.eth-portfolio-primary:hover{background:#e7a020;box-shadow:0 5px 13px rgba(194,130,23,.18);transform:translateY(-1px)}
+.eth-project-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.eth-project-card{padding:19px;border:1px solid #e9e5dc;border-radius:13px;background:#fff;box-shadow:0 4px 14px rgba(30,24,15,.035);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.eth-project-card:hover{transform:translateY(-2px);border-color:#e1d4bc;box-shadow:0 8px 20px rgba(30,24,15,.07)}
+.eth-project-card h3{font-size:15px;line-height:1.4;letter-spacing:-.15px}
+.eth-project-card>p{font-size:12px;line-height:1.7}
+.eth-project-folder{width:36px;height:36px;border-radius:10px;background:#fff4de;color:#a87519}
+.eth-project-actions button{transition:background .16s,border-color .16s,color .16s}
+.eth-project-actions button:hover{background:#fff8eb}
+.eth-project-draft{font-size:10px;letter-spacing:.2px}
+.eth-project-tags>span{padding:6px 10px;border-color:#eee5d6;background:#faf8f4;color:#706047;font-size:10px}
+.eth-portfolio-empty{min-height:230px;padding:30px 20px;border:1px dashed #ded5c6;border-radius:13px;background:#fcfbf8}
+.eth-portfolio-empty>span{width:50px;height:50px;margin-bottom:12px;border-radius:14px;background:#fff2d8;color:#a87519}
+.eth-portfolio-empty h2{font-size:16px;font-weight:750}
+.eth-portfolio-empty p{margin-bottom:16px;color:#777168;font-size:12px;line-height:1.6}
+.eth-project-actions button:focus-visible,.eth-portfolio-primary:focus-visible,.eth-project-link:focus-visible{outline:3px solid rgba(201,154,67,.28);outline-offset:2px}
+@media(max-width:650px){.eth-portfolio-page{padding:0}.eth-portfolio-heading{align-items:flex-end;flex-direction:row;margin-bottom:14px}.eth-project-grid{grid-template-columns:1fr}.eth-project-card{padding:16px}}
+@media(prefers-reduced-motion:reduce){.eth-portfolio-page *{transition:none!important}}

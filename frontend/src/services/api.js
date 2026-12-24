@@ -52,10 +52,11 @@ export const apiRequest = async (endpoint, options = {}) => {
     localStorage.getItem("ethioLanceToken") ||
     sessionStorage.getItem("ethioLanceToken");
 
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
     headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.body && !isFormData ? { "Content-Type": "application/json" } : {}),
       ...options.headers,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
@@ -67,5 +68,20 @@ export const apiRequest = async (endpoint, options = {}) => {
     throw new Error(data.message || `Request failed (${response.status})`);
   }
 
+  return data;
+};
+
+export const switchAccountRole = async (role) => {
+  const data = await apiRequest("/auth/switch-role", {
+    method: "PATCH",
+    body: JSON.stringify({ role }),
+  });
+
+  const storage = localStorage.getItem("ethioLanceUser") ? localStorage : sessionStorage;
+  const existingUser = getCurrentUser();
+  storage.setItem("ethioLanceUser", JSON.stringify({ ...existingUser, ...data.user }));
+  localStorage.removeItem("ethioLanceToken");
+  sessionStorage.removeItem("ethioLanceToken");
+  storage.setItem("ethioLanceToken", data.token);
   return data;
 };

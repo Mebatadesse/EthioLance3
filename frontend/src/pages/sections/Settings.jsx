@@ -21,11 +21,14 @@ import {
 } from "lucide-react";
 import "./Settings.css";
 import { readUserData, writeUserData } from "../../services/api";
+import ProfileAvatar from "../../components/ProfileAvatar/ProfileAvatar";
+import AccountRoleSettings from "../../components/AccountRoleSettings";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 const defaultSettings = {
   fullName: "",
+  profileImageUrl: "",
   email: "",
   phone: "",
   location: "",
@@ -73,6 +76,7 @@ export default function SettingsPage() {
           sessionStorage.getItem("ethioLanceUser") ||
           "{}"
       );
+      const currentUserId = user.id || user.userId;
 
       setSettings((previous) => ({
         ...previous,
@@ -84,6 +88,8 @@ export default function SettingsPage() {
           user.name ??
           user.firstName ??
           "",
+        profileImageUrl: profile.profileImageUrl || profile.avatar || user.profileImageUrl || "",
+        userId: currentUserId,
         email: stored.email ?? profile.email ?? user.email ?? "",
         phone: stored.phone ?? profile.phone ?? user.phone ?? "",
         location: stored.location ?? profile.location ?? user.location ?? "",
@@ -295,11 +301,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="settings-avatar-area">
-                <div className="settings-avatar">
-                  {settings.fullName
-                    ? settings.fullName.charAt(0).toUpperCase()
-                    : "U"}
-                </div>
+                <div className="settings-avatar"><ProfileAvatar userId={settings.userId} name={settings.fullName} imageUrl={settings.profileImageUrl} /></div>
                 <div>
                   <strong>Profile information</strong>
                   <p>Your profile details help others recognize you.</p>
@@ -371,6 +373,7 @@ export default function SettingsPage() {
                   <Save size={17} /> Save changes
                 </button>
               </div>
+              <AccountRoleSettings currentRole="FREELANCER" />
             </section>
           )}
 

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import "./LoginPage.css";
+import { getProfileSetupPath } from "../services/profileSetupRouting";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -71,7 +72,7 @@ function Login({ onClose, onRegisterClick }) {
   // SAVE USER AND REDIRECT
   // ================================
 
-  const saveUserAndRedirect = (data) => {
+  const saveUserAndRedirect = async (data) => {
     const token = data.token;
     const user = data.user;
 
@@ -98,9 +99,11 @@ function Login({ onClose, onRegisterClick }) {
     closeModal();
 
     if (role === "CLIENT") {
-      navigate("/client-dashboard", { replace: true });
+      const setupPath = await getProfileSetupPath(user, token);
+      navigate(setupPath || "/client-dashboard", { replace: true });
     } else if (role === "FREELANCER") {
-      navigate("/freelancer-dashboard", { replace: true });
+      const setupPath = await getProfileSetupPath(user, token);
+      navigate(setupPath || "/freelancer-dashboard", { replace: true });
     } else {
       throw new Error("Your account has an unsupported role.");
     }
@@ -154,7 +157,7 @@ function Login({ onClose, onRegisterClick }) {
       }
 
       // Login without OTP
-      saveUserAndRedirect(data);
+      await saveUserAndRedirect(data);
 
     } catch (error) {
       console.error("LOGIN ERROR:", error);
@@ -262,7 +265,7 @@ function Login({ onClose, onRegisterClick }) {
         );
       }
 
-      saveUserAndRedirect(data);
+      await saveUserAndRedirect(data);
 
     } catch (error) {
       console.error("OTP VERIFICATION ERROR:", error);
