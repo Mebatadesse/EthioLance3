@@ -1,0 +1,46 @@
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+:root {
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  font-weight: 400;
+
+  background: #fffaf6;
+  color: #252525;
+
+  --gold: #f4ad28;
+  --gold-dark: #d99a25;
+  --gold-deep: #805000;
+  --gold-light: #ffe8a3;
+
+  --black: #151515;
+  --ivory: #fffaf6;
+  --white: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--ivory);
+}
+
+button,
+input {
+  font: inherit;
+}
