@@ -1,0 +1,3012 @@
+﻿
+/* =========================================================
+   ETHIOLANCE ADMIN DASHBOARD
+   Theme: Premium Black / Golden / White / Ivory
+   Designed for AdminDashboard.jsx
+========================================================= */
+
+.ethio-admin-dashboard {
+  --admin-gold: #e9a52b;
+  --admin-gold-dark: #c98b19;
+  --admin-gold-light: #fff3dc;
+  --admin-gold-soft: #fff9ed;
+
+  --admin-black: #171717;
+  --admin-black-soft: #242424;
+  --admin-white: #ffffff;
+  --admin-bg: #f8f7f4;
+  --admin-ivory: #fffaf2;
+
+  --admin-text: #29251f;
+  --admin-muted: #827b71;
+  --admin-border: #eee8de;
+
+  --admin-green: #16865b;
+  --admin-green-bg: #e7f7ef;
+  --admin-red: #c43e3e;
+  --admin-red-bg: #fff0ef;
+  --admin-blue: #3874b8;
+  --admin-blue-bg: #edf4ff;
+  --admin-orange: #b7791f;
+  --admin-orange-bg: #fff5df;
+
+  min-height: 100vh;
+  display: flex;
+  background: var(--admin-bg);
+  color: var(--admin-text);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ethio-admin-dashboard *,
+.ethio-admin-dashboard *::before,
+.ethio-admin-dashboard *::after {
+  box-sizing: border-box;
+}
+
+.ethio-admin-dashboard button,
+.ethio-admin-dashboard input,
+.ethio-admin-dashboard select,
+.ethio-admin-dashboard textarea {
+  font: inherit;
+}
+
+.ethio-admin-dashboard button {
+  cursor: pointer;
+}
+
+.ethio-admin-dashboard button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* =========================================================
+   SIDEBAR
+========================================================= */
+
+.ethio-admin-dashboard .admin-sidebar {
+  width: 255px;
+  height: 100vh;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background: var(--admin-black);
+  color: white;
+  border-right: 1px solid #303030;
+  transition: transform 0.3s ease;
+}
+
+.ethio-admin-dashboard .admin-brand {
+  height: 86px;
+  padding: 0 23px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #333;
+  flex-shrink: 0;
+}
+
+.ethio-admin-dashboard .admin-brand-mark {
+  width: 43px;
+  height: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--admin-gold);
+  color: var(--admin-black);
+  border-radius: 13px;
+  font-size: 25px;
+  font-weight: 900;
+}
+
+.ethio-admin-dashboard .admin-brand h2 {
+  margin: 0;
+  color: white;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.ethio-admin-dashboard .admin-brand span {
+  display: block;
+  margin-top: 2px;
+  color: var(--admin-gold);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.ethio-admin-dashboard .admin-sidebar-close {
+  display: none;
+  margin-left: auto;
+  color: white;
+  border: none;
+  background: transparent;
+}
+
+.ethio-admin-dashboard .admin-sidebar-label {
+  padding: 24px 22px 10px;
+  color: #8b8b8b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+}
+
+.ethio-admin-dashboard .admin-navigation {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 12px 20px;
+}
+
+.ethio-admin-dashboard .admin-navigation::-webkit-scrollbar {
+  width: 4px;
+}
+
+.ethio-admin-dashboard .admin-navigation::-webkit-scrollbar-thumb {
+  background: #4d4d4d;
+  border-radius: 10px;
+}
+
+.ethio-admin-dashboard .admin-nav-group {
+  margin-bottom: 17px;
+}
+
+.ethio-admin-dashboard .admin-nav-group-title {
+  padding: 9px 11px;
+  color: #777;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.ethio-admin-dashboard .admin-nav-item {
+  width: 100%;
+  min-height: 42px;
+  margin: 3px 0;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #bcbcbc;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.ethio-admin-dashboard .admin-nav-item svg {
+  flex-shrink: 0;
+  color: #929292;
+  transition: 0.2s ease;
+}
+
+.ethio-admin-dashboard .admin-nav-item span:nth-child(2) {
+  flex: 1;
+}
+
+.ethio-admin-dashboard .admin-nav-item:hover {
+  color: white;
+  background: #292929;
+}
+
+.ethio-admin-dashboard .admin-nav-item:hover svg {
+  color: var(--admin-gold);
+}
+
+.ethio-admin-dashboard .admin-nav-item.active {
+  color: var(--admin-gold);
+  background: rgba(233, 165, 43, 0.13);
+  border-color: rgba(233, 165, 43, 0.2);
+  box-shadow: inset 3px 0 var(--admin-gold);
+}
+
+.ethio-admin-dashboard .admin-nav-item.active svg {
+  color: var(--admin-gold);
+}
+
+.ethio-admin-dashboard .admin-nav-count {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--admin-gold);
+  color: var(--admin-black);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.ethio-admin-dashboard .admin-sidebar-footer {
+  padding: 15px 15px 18px;
+  border-top: 1px solid #333;
+  background: #141414;
+  flex-shrink: 0;
+}
+
+.ethio-admin-dashboard .admin-admin-profile {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 5px 3px 13px;
+}
+
+.ethio-admin-dashboard .admin-avatar {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--admin-gold);
+  color: var(--admin-black);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.ethio-admin-dashboard .admin-admin-profile strong {
+  display: block;
+  color: white;
+  font-size: 12px;
+}
+
+.ethio-admin-dashboard .admin-admin-profile span {
+  color: #999;
+  font-size: 10px;
+}
+
+.ethio-admin-dashboard .admin-logout-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+  background: #222;
+  color: #e5e5e5;
+  font-size: 12px;
+  font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.ethio-admin-dashboard .admin-logout-button:hover {
+  border-color: var(--admin-gold);
+  color: var(--admin-gold);
+}
+
+/* =========================================================
+   MAIN CONTENT AND TOPBAR
+========================================================= */
+
+.ethio-admin-dashboard .admin-main {
+  min-width: 0;
+  min-height: 100vh;
+  flex: 1;
+  margin-left: 255px;
+}
+
+.ethio-admin-dashboard .admin-topbar {
+  height: 76px;
+  padding: 0 30px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.ethio-admin-dashboard .admin-topbar-left,
+.ethio-admin-dashboard .admin-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+
+.ethio-admin-dashboard .admin-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+.ethio-admin-dashboard .admin-breadcrumb strong {
+  color: var(--admin-text);
+  font-weight: 700;
+}
+
+.ethio-admin-dashboard .admin-menu-button {
+  display: none;
+  border: none;
+  background: transparent;
+  color: var(--admin-black);
+}
+
+.ethio-admin-dashboard .admin-topbar-search {
+  width: 220px;
+  height: 39px;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: var(--admin-bg);
+  color: var(--admin-muted);
+}
+
+.ethio-admin-dashboard .admin-topbar-search input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--admin-text);
+  font-size: 11px;
+}
+
+.ethio-admin-dashboard .admin-icon-button {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  background: white;
+  color: var(--admin-text);
+  transition: 0.2s ease;
+}
+
+.ethio-admin-dashboard .admin-icon-button:hover {
+  border-color: var(--admin-gold);
+  color: var(--admin-gold-dark);
+}
+
+.ethio-admin-dashboard .admin-notification-button {
+  position: relative;
+}
+
+.ethio-admin-dashboard .admin-notification-dot {
+  width: 8px;
+  height: 8px;
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  border: 1px solid white;
+  border-radius: 50%;
+  background: #dc4545;
+}
+
+.ethio-admin-dashboard .admin-profile-trigger {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: var(--admin-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ethio-admin-dashboard .admin-profile-trigger .admin-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+.ethio-admin-dashboard .admin-popover-wrapper {
+  position: relative;
+}
+
+.ethio-admin-dashboard .admin-popover {
+  width: 280px;
+  padding: 17px;
+  position: absolute;
+  top: calc(100% + 13px);
+  right: 0;
+  z-index: 150;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12);
+}
+
+.ethio-admin-dashboard .admin-popover h3 {
+  margin: 0 0 13px;
+  font-size: 14px;
+}
+
+.ethio-admin-dashboard .admin-popover-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 0;
+  border-top: 1px solid var(--admin-border);
+  color: var(--admin-muted);
+  font-size: 11px;
+}
+
+.ethio-admin-dashboard .admin-popover-item svg {
+  color: var(--admin-gold-dark);
+  flex-shrink: 0;
+}
+
+.ethio-admin-dashboard .admin-profile-popover p {
+  margin: 0 0 14px;
+  color: var(--admin-muted);
+  font-size: 11px;
+}
+
+.ethio-admin-dashboard .admin-profile-popover button {
+  width: 100%;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: none;
+  border-radius: 7px;
+  background: var(--admin-gold-light);
+  color: var(--admin-black);
+  font-weight: 700;
+}
+
+/* =========================================================
+   PAGE CONTENT
+========================================================= */
+
+.ethio-admin-dashboard .admin-page-content {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 30px;
+}
+
+.ethio-admin-dashboard .admin-page-heading {
+  margin-bottom: 25px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.ethio-admin-dashboard .admin-eyebrow {
+  color: var(--admin-gold-dark);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.8px;
+}
+
+.ethio-admin-dashboard .admin-page-heading h1 {
+  margin: 5px 0 3px;
+  color: var(--admin-black);
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.ethio-admin-dashboard .admin-page-heading p {
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+.ethio-admin-dashboard .admin-page-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: white;
+  color: var(--admin-muted);
+  font-size: 11px;
+}
+
+/* =========================================================
+   WELCOME BANNER
+========================================================= */
+
+.ethio-admin-dashboard .admin-welcome-banner {
+  min-height: 205px;
+  margin-bottom: 20px;
+  padding: 30px 35px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #333;
+  border-radius: 16px;
+  background: linear-gradient(115deg, #171717 0%, #25221c 65%, #3a2c15 100%);
+  color: white;
+}
+
+.ethio-admin-dashboard .admin-welcome-banner h2 {
+  margin: 9px 0 6px;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.ethio-admin-dashboard .admin-welcome-banner p {
+  margin: 0 0 20px;
+  color: #c9c4bb;
+  font-size: 12px;
+}
+
+.ethio-admin-dashboard .admin-welcome-decoration {
+  width: 180px;
+  height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  right: 55px;
+  color: rgba(233, 165, 43, 0.45);
+  border: 1px solid rgba(233, 165, 43, 0.25);
+  border-radius: 50%;
+  background: rgba(233, 165, 43, 0.06);
+}
+
+.ethio-admin-dashboard .admin-demo-notice,
+.ethio-admin-dashboard .admin-info-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 15px;
+  border: 1px solid #f0dfbd;
+  border-radius: 9px;
+  background: var(--admin-gold-soft);
+  color: #765719;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.ethio-admin-dashboard .admin-demo-notice {
+  margin-bottom: 20px;
+}
+
+.ethio-admin-dashboard .admin-demo-notice svg,
+.ethio-admin-dashboard .admin-info-banner svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* =========================================================
+   BUTTONS
+========================================================= */
+
+.ethio-admin-dashboard .admin-button {
+  min-height: 37px;
+  padding: 9px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 750;
+  transition: 0.2s ease;
+}
+
+.ethio-admin-dashboard .admin-button-primary {
+  border-color: var(--admin-gold);
+  background: var(--admin-gold);
+  color: var(--admin-black);
+}
+
+.ethio-admin-dashboard .admin-button-primary:hover {
+  border-color: var(--admin-gold-dark);
+  background: var(--admin-gold-dark);
+}
+
+.ethio-admin-dashboard .admin-button-dark {
+  background: var(--admin-gold);
+  color: var(--admin-black);
+}
+
+.ethio-admin-dashboard .admin-button-dark:hover {
+  background: #ffc04a;
+}
+
+.ethio-admin-dashboard .admin-button-light {
+  border-color: var(--admin-border);
+  background: white;
+  color: var(--admin-text);
+}
+
+.ethio-admin-dashboard .admin-button-light:hover {
+  border-color: var(--admin-gold);
+  color: var(--admin-gold-dark);
+}
+
+.ethio-admin-dashboard .admin-button-small {
+  min-height: 30px;
+  padding: 6px 10px;
+  font-size: 10px;
+}
+
+.ethio-admin-dashboard .admin-text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: var(--admin-gold-dark);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* =========================================================
+   STAT CARDS
+========================================================= */
+
+.ethio-admin-dashboard .admin-stat-grid {
+  margin-bottom: 22px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ethio-admin-dashboard .admin-stat-card {
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 2px 8px rgba(34, 30, 22, 0.025);
+  transition: 0.2s ease;
+}
+
+.ethio-admin-dashboard .admin-stat-card:hover {
+  border-color: #e8ca94;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 20px rgba(34, 30, 22, 0.06);
+}
+
+.ethio-admin-dashboard .admin-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ethio-admin-dashboard .admin-stat-top > span {
+  color: var(--admin-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.ethio-admin-dashboard .admin-stat-icon {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--admin-gold-light);
+  color: var(--admin-gold-dark);
+}
+
+.ethio-admin-dashboard .admin-stat-card h2 {
+  margin: 13px 0 3px;
+  color: var(--admin-black);
+  font-size: 27px;
+  font-weight: 850;
+  letter-spacing: -1px;
+}
+
+.ethio-admin-dashboard .admin-stat-card p {
+  margin: 0;
+  color: #999187;
+  font-size: 10px;
+}
+
+.ethio-admin-dashboard .admin-stat-warning .admin-stat-icon {
+  background: var(--admin-orange-bg);
+  color: var(--admin-orange);
+}
+
+/* =========================================================
+   SECTION CARDS
+========================================================= */
+
+.ethio-admin-dashboard .admin-section-card {
+  margin-bottom: 22px;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 2px 8px rgba(34, 30, 22, 0.025);
+}
+
+.ethio-admin-dashboard .admin-section-heading {
+  min-height: 72px;
+  padding: 17px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.ethio-admin-dashboard .admin-section-heading h2 {
+  margin: 0;
+  color: var(--admin-black);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.ethio-admin-dashboard .admin-section-heading p {
+  margin: 4px 0 0;
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.ethio-admin-dashboard .admin-section-body {
+  padding: 19px 20px;
+}
+
+.ethio-admin-dashboard .admin-overview-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 20px;
+}
+
+.ethio-admin-dashboard .admin-overview-grid .admin-section-card {
+  min-width: 0;
+}
+
+/* =========================================================
+   ACTIVITY AND ATTENTION
+========================================================= */
+
+.ethio-admin-dashboard .admin-activity-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ethio-admin-dashboard .admin-activity-item {
+  min-width: 0;
+  padding: 13px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #f1eee8;
+}
+
+.ethio-admin-dashboard .admin-activity-item:last-child {
+  border-bottom: none;
+}
+
+.ethio-admin-dashboard .admin-activity-icon,
+.ethio-admin-dashboard .admin-attention-icon {
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: var(--admin-gold-light);
+  color: var(--admin-gold-dark);
+}
+
+.ethio-admin-dashboard .admin-activity-item > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.ethio-admin-dashboard .admin-activity-item strong {
+  display: block;
+  overflow: hidden;
+  color: var(--admin-text);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ethio-admin-dashboard .admin-activity-item p {
+  margin: 3px 0 0;
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.ethio-admin-dashboard .admin-attention-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ethio-admin-dashboard .admin-attention-item {
+  width: 100%;
+  padding: 12px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  border-bottom: 1px solid #f1eee8;
+  background: transparent;
+  text-align: left;
+}
+
+.ethio-admin-dashboard .admin-attention-item:last-child {
+  border-bottom: none;
+}
+
+.ethio-admin-dashboard .admin-attention-item:hover .admin-attention-label {
+  color: var(--admin-gold-dark);
+}
+
+.ethio-admin-dashboard .admin-attention-label {
+  flex: 1;
+  color: var(--admin-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ethio-admin-dashboard .admin-attention-item > strong {
+  color: var(--admin-black);
+  font-size: 13px;
+}
+
+.ethio-admin-dashboard .admin-attention-item > svg {
+  color: #aaa;
+}
+
+/* =========================================================
+   QUICK ACTIONS AND CONFIGURATION
+========================================================= */
+
+.ethio-admin-dashboard .admin-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ethio-admin-dashboard .admin-quick-action {
+  min-height: 82px;
+  padding: 15px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-ivory);
+  color: var(--admin-text);
+  text-align: left;
+  transition: 0.2s ease;
+}
+
+.ethio-admin-dashboard .admin-quick-action:hover {
+  border-color: var(--admin-gold);
+  background: var(--admin-gold-light);
+}
+
+.ethio-admin-dashboard .admin-quick-action > svg:first-child {
+  color: var(--admin-gold-dark);
+  flex-shrink: 0;
+}
+
+.ethio-admin-dashboard .admin-quick-action span {
+  flex: 1;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.ethio-admin-dashboard .admin-quick-action > svg:last-child {
+  color: #999;
+}
+
+.ethio-admin-dashboard .admin-config-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 13px;
+}
+
+.ethio-admin-dashboard .admin-config-grid > div {
+  padding: 15px;
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  background: var(--admin-ivory);
+}
+
+.ethio-admin-dashboard .admin-config-grid span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.ethio-admin-dashboard .admin-config-grid strong {
+  color: var(--admin-black);
+  font-size: 12px;
+}
+
+/* =========================================================
+   FILTER BAR
+========================================================= */
+
+.ethio-admin-dashboard .admin-filter-bar {
+  margin-bottom: 17px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ethio-admin-dashboard .admin-filter-search {
+  min-width: 190px;
+  height: 37px;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 9px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--admin-muted);
+}
+
+.ethio-admin-dashboard .admin-filter-search input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  color: var(--admin-text);
+  background: transparent;
+  font-size: 11px;
+}
+
+.ethio-admin-dashboard .admin-filter-bar select,
+.ethio-admin-dashboard .admin-filter-bar > input,
+.ethio-admin-dashboard .admin-analytics-toolbar select {
+  height: 37px;
+  min-width: 120px;
+  padding: 0 10px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  outline: none;
+  background: white;
+  color: var(--admin-text);
+  font-size: 11px;
+}
+
+.ethio-admin-dashboard .admin-date-filter {
+  height: 37px;
+  padding: 0 9px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  color: var(--admin-muted);
+}
+
+.ethio-admin-dashboard .admin-date-filter input {
+  width: 112px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--admin-text);
+  font-size: 10px;
+}
+
+/* =========================================================
+   TABLES
+========================================================= */
+
+.ethio-admin-dashboard .admin-table-wrapper {
+  width: 100%;
+  min-width: 0;
+}
+
+.ethio-admin-dashboard .admin-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.ethio-admin-dashboard .admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ethio-admin-dashboard .admin-table thead {
+  background: #faf8f4;
+}
+
+.ethio-admin-dashboard .admin-table th {
+  padding: 13px 13px;
+  color: #81786d;
+  border-bottom: 1px solid var(--admin-border);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.ethio-admin-dashboard .admin-table td {
+  padding: 13px;
+  color: var(--admin-text);
+  border-bottom: 1px solid #f1eee8;
+  font-size: 10px;
+}
+
+.ethio-admin-dashboard .admin-table tbody tr {
+  transition: background 0.15s ease;
+}
+
+.ethio-admin-dashboard .admin-table tbody tr:hover {
+  background: #fffdf8;
+}
+
+.ethio-admin-dashboard .admin-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ethio-admin-dashboard .admin-table td strong {
+  font-size: 10px;
+}
+
+.ethio-admin-dashboard .admin-table-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ethio-admin-dashboard .admin-action-button {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--admin-border);
+  border-radius: 7px;
+  background: white;
+  color: #746d63;
+  transition: 0.2s ease;
+}
+
+.ethio-admin-dashboard .admin-action-button:hover {
+  border-color: var(--admin-gold);
+  background: var(--admin-gold-light);
+  color: var(--admin-gold-dark);
+}
+
+.ethio-admin-dashboard .admin-action-button.admin-action-danger:hover {
+  border-color: #f0b5b5;
+  background: var(--admin-red-bg);
+  color: var(--admin-red);
+}
+
+.ethio-admin-dashboard .admin-rating {
+  color: var(--admin-gold-dark);
+  font-weight: 800;
+}
+
+/* =========================================================
+   STATUS BADGES
+========================================================= */
+
+.ethio-admin-dashboard .admin-status {
+  min-height: 22px;
+  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  background: #f0eee9;
+  color: #70685e;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+.ethio-admin-dashboard .admin-status-active,
+.ethio-admin-dashboard .admin-status-completed,
+.ethio-admin-dashboard .admin-status-verified,
+.ethio-admin-dashboard .admin-status-resolved,
+.ethio-admin-dashboard .admin-status-visible,
+.ethio-admin-dashboard .admin-status-reviewed {
+  background: var(--admin-green-bg);
+  color: var(--admin-green);
+}
+
+.ethio-admin-dashboard .admin-status-pending,
+.ethio-admin-dashboard .admin-status-open,
+.ethio-admin-dashboard .admin-status-under-review,
+.ethio-admin-dashboard .admin-status-in-progress,
+.ethio-admin-dashboard .admin-status-escrow-hold {
+  background: var(--admin-orange-bg);
+  color: var(--admin-orange);
+}
+
+.ethio-admin-dashboard .admin-status-suspended,
+.ethio-admin-dashboard .admin-status-flagged,
+.ethio-admin-dashboard .admin-status-disputed,
+.ethio-admin-dashboard .admin-status-dismissed,
+.ethio-admin-dashboard .admin-status-failed {
+  background: var(--admin-red-bg);
+  color: var(--admin-red);
+}
+
+.ethio-admin-dashboard .admin-status-client,
+.ethio-admin-dashboard .admin-status-freelancer,
+.ethio-admin-dashboard .admin-status-admin,
+.ethio-admin-dashboard .admin-status-accepted,
+.ethio-admin-dashboard .admin-status-security,
+.ethio-admin-dashboard .admin-status-user,
+.ethio-admin-dashboard .admin-status-job {
+  background: var(--admin-blue-bg);
+  color: var(--admin-blue);
+}
+
+/* =========================================================
+   EMPTY STATE
+========================================================= */
+
+.ethio-admin-dashboard .admin-empty-state {
+  min-height: 200px;
+  padding: 30px 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.ethio-admin-dashboard .admin-empty-icon {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  background: var(--admin-gold-light);
+  color: var(--admin-gold-dark);
+}
+
+.ethio-admin-dashboard .admin-empty-state h3 {
+  margin: 0 0 5px;
+  color: var(--admin-black);
+  font-size: 13px;
+}
+
+.ethio-admin-dashboard .admin-empty-state p {
+  max-width: 320px;
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 11px;
+}
+
+/* =========================================================
+   ANALYTICS
+========================================================= */
+
+.ethio-admin-dashboard .admin-analytics-toolbar {
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.ethio-admin-dashboard .admin-analytics-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--admin-muted);
+}
+
+.ethio-admin-dashboard .admin-revenue-highlight {
+  padding: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #191919, #30271b);
+  color: white;
+}
+
+.ethio-admin-dashboard .admin-revenue-highlight span {
+  color: #c8c0b2;
+  font-size: 11px;
+}
+
+.ethio-admin-dashboard .admin-revenue-highlight h2 {
+  margin: 5px 0;
+  color: var(--admin-gold);
+  font-size: 28px;
+}
+
+.ethio-admin-dashboard .admin-revenue-highlight small {
+  color: #b5ad9f;
+  font-size: 9px;
+}
+
+.ethio-admin-dashboard .admin-revenue-highlight > svg {
+  color: var(--admin-gold);
+}
+
+.ethio-admin-dashboard .admin-chart-placeholder {
+  height: 230px;
+  margin-top: 22px;
+  padding: 15px 15px 0;
+  border-bottom: 1px solid var(--admin-border);
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 48px,
+    #f0ede7 49px,
+    transparent 50px
+  );
+}
+
+.ethio-admin-dashboard .admin-chart-bars {
+  height: 185px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 13px;
+}
+
+.ethio-admin-dashboard .admin-chart-column {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.ethio-admin-dashboard .admin-chart-column span {
+  width: min(32px, 65%);
+  min-height: 8px;
+  display: block;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(180deg, #f4c15d, #d89520);
+}
+
+.ethio-admin-dashboard .admin-chart-labels {
+  margin-top: 9px;
+  display: flex;
+  justify-content: space-around;
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+/* =========================================================
+   SETTINGS AND SECURITY
+========================================================= */
+
+.ethio-admin-dashboard .admin-settings-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ethio-admin-dashboard .admin-setting-row {
+  min-height: 75px;
+  padding: 14px 0;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.ethio-admin-dashboard .admin-setting-row:last-child {
+  border-bottom: none;
+}
+
+.ethio-admin-dashboard .admin-setting-icon {
+  width: 39px;
+  height: 39px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--admin-gold-light);
+  color: var(--admin-gold-dark);
+}
+
+.ethio-admin-dashboard .admin-setting-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.ethio-admin-dashboard .admin-setting-content strong {
+  display: block;
+  color: var(--admin-text);
+  font-size: 11px;
+}
+
+.ethio-admin-dashboard .admin-setting-content p {
+  margin: 3px 0 0;
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.ethio-admin-dashboard .admin-setting-value {
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: var(--admin-gold-light);
+  color: var(--admin-gold-dark);
+  font-size: 9px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.ethio-admin-dashboard .admin-small-note {
+  margin: 12px 0 0;
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+/* =========================================================
+   MODALS
+========================================================= */
+
+.ethio-admin-dashboard .admin-modal-overlay {
+  padding: 20px;
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  background: rgba(12, 12, 12, 0.63);
+}
+
+.ethio-admin-dashboard .admin-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  border: 1px solid #e8e0d4;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.25);
+  animation: admin-modal-enter 0.2s ease;
+}
+
+@keyframes admin-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ethio-admin-dashboard .admin-modal-header {
+  padding: 19px 22px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.ethio-admin-dashboard .admin-modal-header h2 {
+  margin: 0;
+  color: var(--admin-black);
+  font-size: 17px;
+}
+
+.ethio-admin-dashboard .admin-modal-header p {
+  margin: 4px 0 0;
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.ethio-admin-dashboard .admin-modal-body {
+  padding: 20px 22px;
+}
+
+.ethio-admin-dashboard .admin-modal-detail {
+  margin-bottom: 18px;
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.ethio-admin-dashboard .admin-modal-detail > span:not(.admin-status) {
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.ethio-admin-dashboard .admin-modal-detail strong {
+  color: var(--admin-text);
+  font-size: 11px;
+}
+
+.ethio-admin-dashboard .admin-form-field {
+  margin: 15px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ethio-admin-dashboard .admin-form-field > span {
+  color: var(--admin-text);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.ethio-admin-dashboard .admin-form-field b {
+  color: var(--admin-red);
+}
+
+.ethio-admin-dashboard .admin-form-field input,
+.ethio-admin-dashboard .admin-form-field select,
+.ethio-admin-dashboard .admin-form-field textarea {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  outline: none;
+  background: white;
+  color: var(--admin-text);
+  font-size: 11px;
+  resize: vertical;
+}
+
+.ethio-admin-dashboard .admin-form-field input:focus,
+.ethio-admin-dashboard .admin-form-field select:focus,
+.ethio-admin-dashboard .admin-form-field textarea:focus {
+  border-color: var(--admin-gold);
+  box-shadow: 0 0 0 3px rgba(233, 165, 43, 0.1);
+}
+
+.ethio-admin-dashboard .admin-modal-actions {
+  margin-top: 20px;
+  padding-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid var(--admin-border);
+}
+
+/* =========================================================
+   DISPUTE DETAILS AND CHAT
+========================================================= */
+
+.ethio-admin-dashboard .admin-dispute-details {
+  margin-bottom: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.ethio-admin-dashboard .admin-dispute-details > div {
+  padding: 11px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: var(--admin-ivory);
+}
+
+.ethio-admin-dashboard .admin-dispute-details span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--admin-muted);
+  font-size: 9px;
+}
+
+.ethio-admin-dashboard .admin-dispute-details strong {
+  color: var(--admin-black);
+  font-size: 11px;
+}
+
+.ethio-admin-dashboard .admin-modal-section-title {
+  margin: 17px 0 9px;
+  font-size: 12px;
+}
+
+.ethio-admin-dashboard .admin-chat-log {
+  max-height: 150px;
+  padding: 12px;
+  overflow-y: auto;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: #faf9f6;
+}
+
+.ethio-admin-dashboard .admin-chat-log p {
+  margin: 5px 0;
+  padding: 9px 10px;
+  border-radius: 7px;
+  background: white;
+  color: var(--admin-text);
+  font-size: 10px;
+}
+
+/* =========================================================
+   RECEIPT
+========================================================= */
+
+.ethio-admin-dashboard .admin-receipt {
+  padding: 20px;
+  border: 1px dashed #d9c8a9;
+  border-radius: 10px;
+  background: var(--admin-ivory);
+}
+
+.ethio-admin-dashboard .admin-receipt-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid var(--admin-border);
+  color: var(--admin-black);
+  font-size: 14px;
+}
+
+.ethio-admin-dashboard .admin-receipt-brand .admin-brand-mark {
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+}
+
+.ethio-admin-dashboard .admin-receipt-amount {
+  padding: 20px 0;
+  text-align: center;
+}
+
+.ethio-admin-dashboard .admin-receipt-amount span {
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.ethio-admin-dashboard .admin-receipt-amount h2 {
+  margin: 5px 0;
+  color: var(--admin-gold-dark);
+  font-size: 26px;
+}
+
+.ethio-admin-dashboard .admin-receipt-row {
+  padding: 11px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--admin-border);
+}
+
+.ethio-admin-dashboard .admin-receipt-row > span:first-child {
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.ethio-admin-dashboard .admin-receipt-row strong {
+  color: var(--admin-text);
+  font-size: 10px;
+  text-align: right;
+}
+
+/* =========================================================
+   TOAST AND FOOTER
+========================================================= */
+
+.ethio-admin-dashboard .admin-toast {
+  max-width: min(420px, calc(100vw - 30px));
+  padding: 13px 17px;
+  position: fixed;
+  right: 25px;
+  bottom: 25px;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #e6d1a6;
+  border-radius: 10px;
+  background: #201d17;
+  color: white;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+  font-size: 11px;
+  animation: admin-toast-enter 0.2s ease;
+}
+
+.ethio-admin-dashboard .admin-toast svg {
+  flex-shrink: 0;
+  color: var(--admin-gold);
+}
+
+@keyframes admin-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ethio-admin-dashboard .admin-footer {
+  padding: 18px 0 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #999187;
+  font-size: 10px;
+}
+
+/* =========================================================
+   MOBILE SIDEBAR OVERLAY
+========================================================= */
+
+.ethio-admin-dashboard .admin-mobile-overlay {
+  display: none;
+}
+
+/* =========================================================
+   RESPONSIVE TABLET
+========================================================= */
+
+@media (max-width: 1200px) {
+  .ethio-admin-dashboard .admin-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ethio-admin-dashboard .admin-quick-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ethio-admin-dashboard .admin-config-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ethio-admin-dashboard .admin-page-content {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 900px) {
+  .ethio-admin-dashboard .admin-sidebar {
+    transform: translateX(-100%);
+    box-shadow: none;
+  }
+
+  .ethio-admin-dashboard .admin-sidebar.admin-sidebar-open {
+    transform: translateX(0);
+    box-shadow: 15px 0 40px rgba(0, 0, 0, 0.2);
+  }
+
+  .ethio-admin-dashboard .admin-sidebar-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ethio-admin-dashboard .admin-mobile-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    border: none;
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  .ethio-admin-dashboard .admin-main {
+    margin-left: 0;
+  }
+
+  .ethio-admin-dashboard .admin-menu-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ethio-admin-dashboard .admin-overview-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE MOBILE
+========================================================= */
+
+@media (max-width: 650px) {
+  .ethio-admin-dashboard .admin-topbar {
+    height: 65px;
+    padding: 0 14px;
+  }
+
+  .ethio-admin-dashboard .admin-topbar-left,
+  .ethio-admin-dashboard .admin-topbar-right {
+    gap: 9px;
+  }
+
+  .ethio-admin-dashboard .admin-topbar-search {
+    display: none;
+  }
+
+  .ethio-admin-dashboard .admin-profile-trigger > span,
+  .ethio-admin-dashboard .admin-profile-trigger > svg {
+    display: none;
+  }
+
+  .ethio-admin-dashboard .admin-page-content {
+    padding: 19px 13px;
+  }
+
+  .ethio-admin-dashboard .admin-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .ethio-admin-dashboard .admin-page-heading h1 {
+    font-size: 23px;
+  }
+
+  .ethio-admin-dashboard .admin-page-date {
+    align-self: flex-start;
+  }
+
+  .ethio-admin-dashboard .admin-welcome-banner {
+    min-height: 190px;
+    padding: 24px 20px;
+  }
+
+  .ethio-admin-dashboard .admin-welcome-banner h2 {
+    max-width: 240px;
+    font-size: 21px;
+  }
+
+  .ethio-admin-dashboard .admin-welcome-banner p {
+    max-width: 240px;
+    font-size: 10px;
+  }
+
+  .ethio-admin-dashboard .admin-welcome-decoration {
+    width: 105px;
+    height: 105px;
+    right: -18px;
+    opacity: 0.5;
+  }
+
+  .ethio-admin-dashboard .admin-welcome-decoration svg {
+    width: 55px;
+  }
+
+  .ethio-admin-dashboard .admin-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .ethio-admin-dashboard .admin-stat-card {
+    padding: 13px;
+  }
+
+  .ethio-admin-dashboard .admin-stat-card h2 {
+    font-size: 22px;
+  }
+
+  .ethio-admin-dashboard .admin-stat-top > span {
+    font-size: 9px;
+  }
+
+  .ethio-admin-dashboard .admin-stat-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .ethio-admin-dashboard .admin-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 15px;
+  }
+
+  .ethio-admin-dashboard .admin-section-body {
+    padding: 14px;
+  }
+
+  .ethio-admin-dashboard .admin-filter-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ethio-admin-dashboard .admin-filter-search {
+    min-width: 100%;
+  }
+
+  .ethio-admin-dashboard .admin-filter-bar select,
+  .ethio-admin-dashboard .admin-filter-bar > input,
+  .ethio-admin-dashboard .admin-date-filter {
+    width: 100%;
+  }
+
+  .ethio-admin-dashboard .admin-date-filter input {
+    width: 100%;
+  }
+
+  .ethio-admin-dashboard .admin-quick-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .ethio-admin-dashboard .admin-config-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ethio-admin-dashboard .admin-dispute-details {
+    grid-template-columns: 1fr;
+  }
+
+  .ethio-admin-dashboard .admin-analytics-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ethio-admin-dashboard .admin-analytics-toolbar label {
+    justify-content: space-between;
+  }
+
+  .ethio-admin-dashboard .admin-analytics-toolbar select {
+    flex: 1;
+  }
+
+  .ethio-admin-dashboard .admin-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ethio-admin-dashboard .admin-modal-overlay {
+    padding: 10px;
+  }
+
+  .ethio-admin-dashboard .admin-modal {
+    max-height: calc(100vh - 20px);
+  }
+
+  .ethio-admin-dashboard .admin-modal-header,
+  .ethio-admin-dashboard .admin-modal-body {
+    padding: 16px;
+  }
+
+  .ethio-admin-dashboard .admin-modal-actions {
+    flex-wrap: wrap;
+  }
+
+  .ethio-admin-dashboard .admin-modal-actions .admin-button {
+    flex: 1;
+  }
+
+  .ethio-admin-dashboard .admin-toast {
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .ethio-admin-dashboard .admin-popover {
+    width: min(280px, calc(100vw - 25px));
+    right: -40px;
+  }
+}
+
+/* =========================================================
+   SMALL MOBILE
+========================================================= */
+
+@media (max-width: 380px) {
+  .ethio-admin-dashboard .admin-stat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ethio-admin-dashboard .admin-config-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ethio-admin-dashboard .admin-brand {
+    padding: 0 15px;
+  }
+
+  .ethio-admin-dashboard .admin-breadcrumb {
+    font-size: 10px;
+  }
+
+  .ethio-admin-dashboard .admin-profile-trigger .admin-avatar {
+    width: 29px;
+    height: 29px;
+  }
+}
+
+/* =========================================================
+   PRINT RECEIPT
+========================================================= */
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .ethio-admin-dashboard .admin-modal,
+  .ethio-admin-dashboard .admin-modal * {
+    visibility: visible;
+  }
+
+  .ethio-admin-dashboard .admin-modal-overlay {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    background: white;
+  }
+
+  .ethio-admin-dashboard .admin-modal {
+    position: absolute;
+    inset: 0;
+    max-width: 100%;
+    max-height: none;
+    border: none;
+    box-shadow: none;
+  }
+
+  .ethio-admin-dashboard .admin-modal-header,
+  .ethio-admin-dashboard .admin-modal-actions {
+    display: none;
+  }
+
+  .ethio-admin-dashboard .admin-receipt {
+    border: 1px solid #ccc;
+  }
+}
+
+/* =========================================================
+   ETHIOLANCE ADMIN â€” CLIENT DASHBOARD SIDEBAR DESIGN
+   ========================================================= */
+
+@media (min-width: 901px) {
+
+  .ethio-admin-dashboard .admin-sidebar {
+    width: 68px;
+    min-width: 68px;
+    background: #ffffff;
+    color: #29251f;
+    border-right: 1px solid #eee9e2;
+    box-shadow: 4px 0 15px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+    transition: width 0.3s ease;
+  }
+
+  .ethio-admin-dashboard .admin-sidebar:hover {
+    width: 255px;
+  }
+
+  .ethio-admin-dashboard .admin-brand {
+    height: 76px;
+    min-height: 76px;
+    padding: 0 13px;
+    gap: 13px;
+    border-bottom: 1px solid #eee9e2;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .ethio-admin-dashboard .admin-brand-mark {
+    width: 42px;
+    min-width: 42px;
+    height: 42px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .ethio-admin-dashboard .admin-brand-mark img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+  }
+
+  .ethio-admin-dashboard .admin-brand > div:nth-child(2) {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .ethio-admin-dashboard .admin-sidebar:hover .admin-brand > div:nth-child(2) {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .ethio-admin-dashboard .admin-brand h2 {
+    color: #151515;
+  }
+
+  .ethio-admin-dashboard .admin-brand span {
+    color: #c98b19;
+  }
+
+  .ethio-admin-dashboard .admin-sidebar-label {
+    display: none;
+  }
+
+  .ethio-admin-dashboard .admin-navigation {
+    padding: 18px 10px;
+    overflow-x: hidden;
+  }
+
+  .ethio-admin-dashboard .admin-nav-group-title {
+    display: none;
+    color: #817b73;
+  }
+
+  .ethio-admin-dashboard .admin-sidebar:hover .admin-nav-group-title {
+    display: block;
+  }
+
+  .ethio-admin-dashboard .admin-nav-item {
+    width: 100%;
+    min-height: 45px;
+    height: 45px;
+    margin: 3px 0;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 16px;
+    color: #77717a;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .ethio-admin-dashboard .admin-nav-item svg {
+    min-width: 18px;
+  }
+
+  .ethio-admin-dashboard .admin-nav-item span {
+    display: none;
+  }
+
+  .ethio-admin-dashboard .admin-sidebar:hover .admin-nav-item span {
+    display: inline;
+  }
+
+  .ethio-admin-dashboard .admin-nav-item:hover {
+    color: #805000;
+    background: #fff5e1;
+  }
+
+  .ethio-admin-dashboard .admin-nav-item.active {
+    color: #805000;
+    background: #fff3d9;
+    border-color: transparent;
+    box-shadow: none;
+    font-weight: 750;
+  }
+
+  .ethio-admin-dashboard .admin-sidebar-footer {
+    padding: 14px 10px;
+    background: #ffffff;
+    border-top: 1px solid #eee9e2;
+  }
+
+  .ethio-admin-dashboard .admin-admin-profile {
+    justify-content: flex-start;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  .ethio-admin-dashboard .admin-admin-profile > div:nth-child(2) {
+    display: none;
+  }
+
+  .ethio-admin-dashboard .admin-sidebar:hover .admin-admin-profile > div:nth-child(2) {
+    display: flex;
+  }
+
+  .ethio-admin-dashboard .admin-logout-button {
+    justify-content: center;
+    color: #77717a;
+    font-size: 0;
+    gap: 0;
+  }
+
+  .ethio-admin-dashboard .admin-logout-button svg {
+    min-width: 17px;
+  }
+
+  .ethio-admin-dashboard .admin-sidebar:hover .admin-logout-button {
+    justify-content: flex-start;
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  .ethio-admin-dashboard .admin-main {
+    margin-left: 68px;
+    transition: margin-left 0.3s ease;
+  }
+}
+
+/* Mobile: keep the expandable menu usable */
+
+@media (max-width: 900px) {
+
+  .ethio-admin-dashboard .admin-sidebar {
+    width: 255px;
+    min-width: 255px;
+    background: #ffffff;
+    color: #29251f;
+    border-right: 1px solid #eee9e2;
+    transition: transform 0.3s ease;
+  }
+
+  .ethio-admin-dashboard .admin-brand {
+    padding: 0 15px;
+  }
+
+  .ethio-admin-dashboard .admin-brand h2 {
+    color: #151515;
+  }
+
+  .ethio-admin-dashboard .admin-brand span {
+    color: #c98b19;
+  }
+
+  .ethio-admin-dashboard .admin-sidebar-label {
+    display: block;
+    color: #817b73;
+  }
+
+  .ethio-admin-dashboard .admin-nav-group-title {
+    display: block;
+    color: #817b73;
+  }
+
+  .ethio-admin-dashboard .admin-nav-item {
+    color: #77717a;
+  }
+
+  .ethio-admin-dashboard .admin-nav-item span {
+    display: inline;
+  }
+
+  .ethio-admin-dashboard .admin-admin-profile > div:nth-child(2) {
+    display: flex;
+  }
+
+  .ethio-admin-dashboard .admin-logout-button {
+    justify-content: flex-start;
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  .ethio-admin-dashboard .admin-sidebar.admin-sidebar-open {
+    transform: translateX(0);
+  }
+
+  .ethio-admin-dashboard .admin-main {
+    margin-left: 0;
+  }
+}
+
+
+
+/* ETHIOLANCE ADMIN HORIZONTAL REFRESH 2026-12-25 */
+
+.ethio-admin-dashboard {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  background: #f7f6f2;
+  color: #29251f;
+}
+
+/* HORIZONTAL BRAND AND NAVIGATION */
+
+.ethio-admin-dashboard .admin-sidebar {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  background: #171717;
+  border-right: 0;
+  border-bottom: 3px solid #e9a52b;
+  box-shadow: 0 4px 18px rgba(0,0,0,.12);
+}
+
+.ethio-admin-dashboard .admin-brand {
+  width: 100%;
+  height: 75px;
+  min-height: 75px;
+  padding: 0 32px;
+  gap: 13px;
+  background: #171717;
+  border-bottom: 1px solid #303030;
+}
+
+.ethio-admin-dashboard .admin-brand-mark {
+  width: 43px;
+  height: 43px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #e9a52b;
+  color: #171717;
+}
+
+.ethio-admin-dashboard .admin-brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ethio-admin-dashboard .admin-brand h2 {
+  color: #fff;
+  font-size: 20px;
+  letter-spacing: -.5px;
+}
+
+.ethio-admin-dashboard .admin-brand span {
+  color: #e9a52b;
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+.ethio-admin-dashboard .admin-sidebar-label {
+  display: none;
+}
+
+.ethio-admin-dashboard .admin-sidebar-close {
+  display: none !important;
+}
+
+.ethio-admin-dashboard .admin-navigation {
+  width: 100%;
+  flex: none;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 5px;
+  padding: 9px 24px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #80601f #242424;
+  background: #202020;
+}
+
+.ethio-admin-dashboard .admin-nav-group {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  padding: 0 8px;
+  border-right: 1px solid #414141;
+}
+
+.ethio-admin-dashboard .admin-nav-group:last-child {
+  border-right: 0;
+}
+
+.ethio-admin-dashboard .admin-nav-group-title {
+  display: none;
+}
+
+.ethio-admin-dashboard .admin-nav-item {
+  width: auto;
+  min-height: 39px;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 9px 12px;
+  display: inline-flex;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #c5c5c5;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.ethio-admin-dashboard .admin-nav-item svg {
+  width: 16px;
+  height: 16px;
+  color: #aaa;
+}
+
+.ethio-admin-dashboard .admin-nav-item:hover {
+  color: #fff;
+  background: #303030;
+}
+
+.ethio-admin-dashboard .admin-nav-item.active {
+  color: #f2b746;
+  background: rgba(233,165,43,.13);
+  border-color: rgba(233,165,43,.3);
+  box-shadow: inset 0 -2px #e9a52b;
+}
+
+.ethio-admin-dashboard .admin-nav-item.active svg {
+  color: #e9a52b;
+}
+
+.ethio-admin-dashboard .admin-nav-count {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #e9a52b;
+  color: #171717;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* MAIN CONTENT */
+
+.ethio-admin-dashboard .admin-sidebar-footer {
+  display: none;
+}
+
+.ethio-admin-dashboard .admin-main {
+  width: 100%;
+  min-width: 0;
+  min-height: calc(100vh - 120px);
+  margin-left: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f7f6f2;
+}
+
+.ethio-admin-dashboard .admin-mobile-overlay {
+  display: none !important;
+}
+
+.ethio-admin-dashboard .admin-menu-button {
+  display: none;
+}
+
+/* TOP HEADER */
+
+.ethio-admin-dashboard .admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: rgba(255,255,255,.97);
+  border-bottom: 1px solid #eae6dd;
+  box-shadow: 0 2px 8px rgba(35,30,20,.035);
+}
+
+.ethio-admin-dashboard .admin-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #8b857b;
+  font-size: 13px;
+}
+
+.ethio-admin-dashboard .admin-breadcrumb strong {
+  color: #25221e;
+  font-weight: 750;
+}
+
+.ethio-admin-dashboard .admin-topbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 13px;
+}
+
+.ethio-admin-dashboard .admin-topbar-search {
+  width: 240px;
+  min-height: 39px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  border: 1px solid #e9e4da;
+  border-radius: 8px;
+  background: #faf9f6;
+  color: #888176;
+}
+
+.ethio-admin-dashboard .admin-topbar-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #29251f;
+  font-size: 12px;
+}
+
+.ethio-admin-dashboard .admin-icon-button {
+  width: 39px;
+  height: 39px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #eae5dc;
+  border-radius: 9px;
+  background: #fff;
+  color: #49443c;
+}
+
+.ethio-admin-dashboard .admin-icon-button:hover {
+  color: #b77913;
+  border-color: #e9a52b;
+  background: #fffaf0;
+}
+
+.ethio-admin-dashboard .admin-profile-trigger {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 9px;
+  border: 1px solid #eae5dc;
+  border-radius: 9px;
+  background: #fff;
+  color: #29251f;
+}
+
+.ethio-admin-dashboard .admin-avatar {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #f8e5bd;
+  color: #865a0c;
+  font-weight: 800;
+}
+
+/* PAGE CONTENT */
+
+.ethio-admin-dashboard .admin-page-content {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 30px 34px;
+  flex: 1;
+}
+
+.ethio-admin-dashboard .admin-page-heading {
+  margin-bottom: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.ethio-admin-dashboard .admin-eyebrow {
+  display: inline-block;
+  margin-bottom: 7px;
+  color: #b47b19;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+}
+
+.ethio-admin-dashboard .admin-page-heading h1 {
+  margin: 0;
+  color: #211e19;
+  font-size: clamp(24px, 3vw, 31px);
+  font-weight: 800;
+  letter-spacing: -.8px;
+}
+
+.ethio-admin-dashboard .admin-page-heading p {
+  margin: 6px 0 0;
+  color: #817a70;
+  font-size: 13px;
+}
+
+.ethio-admin-dashboard .admin-page-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid #e9e2d7;
+  border-radius: 8px;
+  background: #fff;
+  color: #756d62;
+  font-size: 12px;
+}
+
+/* OVERVIEW WELCOME BANNER */
+
+.ethio-admin-dashboard .admin-welcome-banner {
+  position: relative;
+  min-height: 175px;
+  margin-bottom: 23px;
+  padding: 28px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  border: 1px solid #302b22;
+  border-radius: 14px;
+  background: linear-gradient(115deg, #171717 0%, #29251e 72%, #493516 100%);
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(30,25,15,.10);
+}
+
+.ethio-admin-dashboard .admin-welcome-banner h2 {
+  margin: 7px 0;
+  color: #fff;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.ethio-admin-dashboard .admin-welcome-banner p {
+  max-width: 600px;
+  color: #d4cfc5;
+  font-size: 13px;
+}
+
+.ethio-admin-dashboard .admin-welcome-decoration {
+  color: #e9a52b;
+  opacity: .28;
+}
+
+/* STATISTIC CARDS */
+
+.ethio-admin-dashboard .admin-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 17px;
+  margin-bottom: 24px;
+}
+
+.ethio-admin-dashboard .admin-stat-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #ebe6dd;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(35,30,20,.035);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.ethio-admin-dashboard .admin-stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 9px 22px rgba(35,30,20,.075);
+}
+
+.ethio-admin-dashboard .admin-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ethio-admin-dashboard .admin-stat-top > span {
+  color: #777064;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.ethio-admin-dashboard .admin-stat-icon {
+  width: 39px;
+  height: 39px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #fff3dc;
+  color: #b77913;
+}
+
+.ethio-admin-dashboard .admin-stat-card h2 {
+  margin: 14px 0 3px;
+  color: #211e19;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -.7px;
+}
+
+.ethio-admin-dashboard .admin-stat-card p {
+  margin: 0;
+  color: #8b8378;
+  font-size: 11px;
+}
+
+/* SECTION CARDS */
+
+.ethio-admin-dashboard .admin-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+.ethio-admin-dashboard .admin-section-card {
+  min-width: 0;
+  margin-bottom: 21px;
+  overflow: hidden;
+  border: 1px solid #ebe6dd;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(35,30,20,.035);
+}
+
+.ethio-admin-dashboard .admin-section-heading {
+  min-height: 65px;
+  padding: 17px 21px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #f0ece5;
+  background: #fff;
+}
+
+.ethio-admin-dashboard .admin-section-heading h2 {
+  margin: 0;
+  color: #29251f;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.ethio-admin-dashboard .admin-section-heading p {
+  margin: 4px 0 0;
+  color: #898175;
+  font-size: 11px;
+}
+
+.ethio-admin-dashboard .admin-section-body {
+  padding: 20px;
+  min-width: 0;
+}
+
+/* TABLES */
+
+.ethio-admin-dashboard .admin-section-body {
+  overflow-x: auto;
+}
+
+.ethio-admin-dashboard table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #37332c;
+  font-size: 12px;
+}
+
+.ethio-admin-dashboard thead th {
+  padding: 13px 14px;
+  background: #faf8f3;
+  color: #777064;
+  border-bottom: 1px solid #eae5dc;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+.ethio-admin-dashboard tbody td {
+  padding: 14px;
+  border-bottom: 1px solid #f0ede7;
+  vertical-align: middle;
+}
+
+.ethio-admin-dashboard tbody tr:hover {
+  background: #fffdf8;
+}
+
+.ethio-admin-dashboard tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* BUTTONS AND ACTIONS */
+
+.ethio-admin-dashboard .admin-button {
+  min-height: 38px;
+  padding: 9px 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 750;
+  transition: .2s ease;
+}
+
+.ethio-admin-dashboard .admin-button-primary {
+  border: 1px solid #d99a22;
+  background: #e9a52b;
+  color: #171717;
+}
+
+.ethio-admin-dashboard .admin-button-primary:hover {
+  background: #d7961e;
+  box-shadow: 0 4px 12px rgba(190,130,20,.2);
+}
+
+.ethio-admin-dashboard .admin-button-dark {
+  border: 1px solid #e9a52b;
+  background: #e9a52b;
+  color: #171717;
+}
+
+.ethio-admin-dashboard .admin-button-light {
+  border: 1px solid #e7e1d7;
+  background: #fff;
+  color: #514b41;
+}
+
+.ethio-admin-dashboard .admin-action-button {
+  width: 31px;
+  height: 31px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e9e4da;
+  border-radius: 7px;
+  background: #fff;
+  color: #6e675c;
+}
+
+.ethio-admin-dashboard .admin-action-button:hover {
+  border-color: #e9a52b;
+  color: #a76e0b;
+  background: #fffaf0;
+}
+
+.ethio-admin-dashboard .admin-action-danger:hover {
+  border-color: #e7aaaa;
+  color: #bd3838;
+  background: #fff2f1;
+}
+
+.ethio-admin-dashboard .admin-text-button {
+  border: 0;
+  background: transparent;
+  color: #a66e10;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+/* FORMS, FILTERS AND SEARCH */
+
+.ethio-admin-dashboard input,
+.ethio-admin-dashboard select,
+.ethio-admin-dashboard textarea {
+  max-width: 100%;
+  border-color: #e7e1d7;
+  border-radius: 8px;
+  background-color: #fff;
+  color: #29251f;
+}
+
+.ethio-admin-dashboard input:focus,
+.ethio-admin-dashboard select:focus,
+.ethio-admin-dashboard textarea:focus {
+  outline: 2px solid rgba(233,165,43,.2);
+  border-color: #d99a22;
+}
+
+.ethio-admin-dashboard .admin-info-banner,
+.ethio-admin-dashboard .admin-demo-notice {
+  border: 1px solid #f0dfbd;
+  border-radius: 9px;
+  background: #fff8e9;
+  color: #785b27;
+}
+
+.ethio-admin-dashboard .admin-footer {
+  margin-top: 28px;
+  padding: 18px 0 5px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #e8e2d8;
+  color: #91897e;
+  font-size: 11px;
+}
+
+/* POPOVERS */
+
+.ethio-admin-dashboard .admin-popover {
+  z-index: 100;
+  border: 1px solid #e9e3d9;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 12px 35px rgba(25,20,12,.14);
+}
+
+.ethio-admin-dashboard .admin-popover h3 {
+  color: #29251f;
+}
+
+.ethio-admin-dashboard .admin-popover-item {
+  color: #625b50;
+  border-bottom: 1px solid #f1ede6;
+}
+
+/* MODALS */
+
+.ethio-admin-dashboard .admin-modal {
+  border: 1px solid #e9e2d7;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 22px 70px rgba(0,0,0,.22);
+}
+
+.ethio-admin-dashboard .admin-modal-section-title {
+  color: #29251f;
+}
+
+.ethio-admin-dashboard .admin-form-field {
+  color: #514b41;
+}
+
+.ethio-admin-dashboard .admin-toast {
+  border: 1px solid #e9dfca;
+  border-radius: 10px;
+  background: #fff;
+  color: #29251f;
+  box-shadow: 0 10px 30px rgba(0,0,0,.13);
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1100px) {
+  .ethio-admin-dashboard .admin-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ethio-admin-dashboard .admin-navigation {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .ethio-admin-dashboard .admin-page-content {
+    padding: 25px 22px;
+  }
+}
+
+@media (max-width: 700px) {
+  .ethio-admin-dashboard .admin-brand {
+    height: 65px;
+    min-height: 65px;
+    padding: 0 16px;
+  }
+
+  .ethio-admin-dashboard .admin-navigation {
+    padding: 8px 10px;
+    gap: 2px;
+  }
+
+  .ethio-admin-dashboard .admin-nav-group {
+    padding: 0 4px;
+  }
+
+  .ethio-admin-dashboard .admin-nav-item {
+    min-height: 36px;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
+  .ethio-admin-dashboard .admin-topbar {
+    min-height: 60px;
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .ethio-admin-dashboard .admin-topbar-search {
+    width: 145px;
+  }
+
+  .ethio-admin-dashboard .admin-topbar-search input {
+    font-size: 11px;
+  }
+
+  .ethio-admin-dashboard .admin-profile-trigger {
+    padding: 3px;
+  }
+
+  .ethio-admin-dashboard .admin-profile-trigger > span,
+  .ethio-admin-dashboard .admin-profile-trigger > svg {
+    display: none;
+  }
+
+  .ethio-admin-dashboard .admin-page-content {
+    padding: 20px 14px;
+  }
+
+  .ethio-admin-dashboard .admin-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ethio-admin-dashboard .admin-page-heading h1 {
+    font-size: 24px;
+  }
+
+  .ethio-admin-dashboard .admin-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+
+  .ethio-admin-dashboard .admin-stat-card {
+    padding: 14px;
+  }
+
+  .ethio-admin-dashboard .admin-stat-card h2 {
+    font-size: 22px;
+  }
+
+  .ethio-admin-dashboard .admin-overview-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .ethio-admin-dashboard .admin-section-body {
+    padding: 14px;
+  }
+
+  .ethio-admin-dashboard .admin-footer {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 420px) {
+  .ethio-admin-dashboard .admin-topbar-search {
+    width: 110px;
+  }
+
+  .ethio-admin-dashboard .admin-stat-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ethio-admin-dashboard .admin-stat-top > span {
+    font-size: 10px;
+  }
+}
