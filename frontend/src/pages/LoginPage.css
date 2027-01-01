@@ -636,10 +636,34 @@
   text-align: center;
 }
 
+.login-message.success {
+  border-color: #a8d8b5;
+  background: #effaf1;
+  color: #216b35;
+}
+
+.login-message.info {
+  border-color: #b9d2ee;
+  background: #f0f6fd;
+  color: #285d91;
+}
+
 .dark-mode .login-message {
   border-color: #744040;
   background: #3a2424;
   color: #ffb6b6;
+}
+
+.dark-mode .login-message.success {
+  border-color: #416d4c;
+  background: #203629;
+  color: #a9e2b6;
+}
+
+.dark-mode .login-message.info {
+  border-color: #3d5b7b;
+  background: #202f40;
+  color: #b6d5f5;
 }
 
 /* =====================================
@@ -873,6 +897,28 @@
 
 .otp-back-button:disabled {
   opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.otp-resend-button {
+  display: block;
+  margin: 2px auto 8px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: #a96a13;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.otp-resend-button:hover:not(:disabled) {
+  color: #e5a52b;
+  text-decoration: underline;
+}
+
+.otp-resend-button:disabled {
+  color: #858b98;
   cursor: not-allowed;
 }
 

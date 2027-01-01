@@ -58,7 +58,22 @@ export default function NotificationsCenter({ onNavigate, role = "FREELANCER" })
     }
   }, []);
 
-  useEffect(() => { loadNotifications(); }, [loadNotifications]);
+  useEffect(() => {
+    loadNotifications();
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") loadNotifications();
+    };
+    const refreshTimer = window.setInterval(refreshWhenVisible, 30000);
+    window.addEventListener("focus", refreshWhenVisible);
+    window.addEventListener("ethio-notifications-updated", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.clearInterval(refreshTimer);
+      window.removeEventListener("focus", refreshWhenVisible);
+      window.removeEventListener("ethio-notifications-updated", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [loadNotifications]);
 
   const filtered = useMemo(() => notifications.filter((item) => {
     if (activeFilter === "Unread") return !item.isRead;
@@ -108,10 +123,13 @@ export default function NotificationsCenter({ onNavigate, role = "FREELANCER" })
   const navigateToNotification = async (notification) => {
     if (!notification.isRead) await markOneRead(notification.id);
     if (!onNavigate) return;
-    if (notification.relatedType === "CONVERSATION" || notification.type === "NEW_MESSAGE") onNavigate("Messages");
-    else if (notification.relatedType === "CONTRACT" || notification.relatedType === "SUBMISSION" || notification.type.includes("CONTRACT") || notification.type.includes("WORK") || notification.type.includes("MILESTONE")) onNavigate("My Contracts");
-    else if (notification.relatedType === "PAYMENT" || notification.type.includes("PAYMENT")) onNavigate(role === "CLIENT" ? "Payments & Transactions" : "Earnings & Payments");
-    else if (notification.relatedType === "PROPOSAL" || notification.type.includes("PROPOSAL")) onNavigate(role === "CLIENT" ? "Proposals" : "My Proposals");
+    const type = String(notification.type || "").toUpperCase();
+    const relatedType = String(notification.relatedType || "").toUpperCase();
+    if (relatedType === "CONVERSATION" || type.includes("MESSAGE")) onNavigate("Messages");
+    else if (["CONTRACT", "SUBMISSION"].includes(relatedType) || ["CONTRACT", "WORK", "MILESTONE"].some((part) => type.includes(part))) onNavigate("My Contracts");
+    else if (relatedType === "PAYMENT" || type.includes("PAYMENT")) onNavigate(role === "CLIENT" ? "Payments & Transactions" : "Earnings & Payments");
+    else if (relatedType === "PROPOSAL" || type.includes("PROPOSAL")) onNavigate(role === "CLIENT" ? "Proposals" : "My Proposals");
+    else if (relatedType === "JOB" || type.includes("JOB")) onNavigate(role === "CLIENT" ? "My Jobs" : "Browse Jobs");
   };
 
   return <main className="ethio-notifications">

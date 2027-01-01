@@ -40,6 +40,7 @@ import "./DashboardPage.css";
 import NotificationBadge from "../components/Notifications/NotificationBadge";
 import ProfileAvatar from "../components/ProfileAvatar/ProfileAvatar";
 import { apiRequest, switchAccountRole } from "../services/api";
+import { t, useLanguage } from "../services/language";
 
 function getSavedUser() {
   try {
@@ -55,6 +56,7 @@ function getSavedUser() {
 }
 
 function DashboardPage({ role = "FREELANCER" }) {
+  const language = useLanguage();
   const navigate = useNavigate();
   const profileMenuRef = useRef(null);
 
@@ -332,7 +334,7 @@ function DashboardPage({ role = "FREELANCER" }) {
               key={group.title}
             >
               <span className="freelancer-nav-group-title">
-                {group.title}
+                {t(group.title, language)}
               </span>
 
               {group.items.map((item) => {
@@ -372,7 +374,7 @@ function DashboardPage({ role = "FREELANCER" }) {
                     >
                       <Icon size={21} strokeWidth={1.9} />
 
-                      <span>{item.label}</span>
+                      <span>{t(item.label, language)}</span>
 
                       {item.count !== undefined && (
                         <small>{item.count}</small>
@@ -412,7 +414,7 @@ function DashboardPage({ role = "FREELANCER" }) {
                                 strokeWidth={1.9}
                               />
 
-                              <span>{child.label}</span>
+                              <span>{t(child.label, language)}</span>
                             </button>
                           );
                         })}
@@ -471,12 +473,12 @@ function DashboardPage({ role = "FREELANCER" }) {
 
               <input
                 type="search"
-                placeholder="Search..."
+                placeholder={t("Search...", language)}
                 value={searchTerm}
                 onChange={(event) =>
                   setSearchTerm(event.target.value)
                 }
-                aria-label="Search dashboard"
+              aria-label={t("Search dashboard", language)}
               />
             </div>
 

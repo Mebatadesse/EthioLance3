@@ -8,6 +8,11 @@ const {
 } = require("../services/storage.service");
 
 const PROFILE_IMAGE_BUCKET = "profile-images";
+const withoutHourlyRate = (profile) => {
+    const visibleProfile = { ...profile };
+    delete visibleProfile.hourlyRate;
+    return visibleProfile;
+};
 
 const getPublicProfile = async (userId) => {
     const user = await prisma.user.findUnique({
@@ -43,7 +48,19 @@ const getPublicProfile = async (userId) => {
                 location: profile.location,
                 skills: profile.skills,
                 profileImageUrl: profile.profileImageUrl,
-                experiences: profile.experiences.map(({ jobTitle, company, location, description, startDate, endDate, isCurrent }) => ({ jobTitle, company, location, description, startDate, endDate, isCurrent })),
+                experiences: await Promise.all(profile.experiences.map(async (item) => ({
+                    jobTitle: item.jobTitle,
+                    company: item.company,
+                    location: item.location,
+                    description: item.description,
+                    startDate: item.startDate,
+                    endDate: item.endDate,
+                    isCurrent: item.isCurrent,
+                    attachmentName: item.attachmentName,
+                    attachmentDownloadUrl: item.attachmentUrl
+                        ? await getSignedUrl("experience-documents", item.attachmentUrl)
+                        : null,
+                }))),
                 educations: profile.educations.map(({ institution, degree, fieldOfStudy, startDate, endDate, description }) => ({ institution, degree, fieldOfStudy, startDate, endDate, description })),
                 certifications: await Promise.all(profile.certifications.map(async (item) => ({
                     name: item.name,
@@ -131,7 +148,7 @@ const getFreelancerProfile = async (userId) => {
     }
 
     return {
-        ...profile,
+        ...withoutHourlyRate(profile),
         profileImageUrl: profile.profileImageUrl
             ? getPublicUrl(PROFILE_IMAGE_BUCKET, profile.profileImageUrl)
             : null,
@@ -143,7 +160,6 @@ const createFreelancerProfile = async (userId, profileData, file) => {
         headline,
         bio,
         location,
-        hourlyRate,
         skills,
     } = profileData;
 
@@ -152,10 +168,6 @@ const createFreelancerProfile = async (userId, profileData, file) => {
         : typeof skills === "string"
             ? skills.split(",").map(skill => skill.trim()).filter(Boolean)
             : [];
-
-    const parsedHourlyRate = hourlyRate === undefined || hourlyRate === ""
-        ? null
-        : Number(hourlyRate);
 
     let imagePath = null;
 
@@ -182,14 +194,13 @@ const createFreelancerProfile = async (userId, profileData, file) => {
                 headline,
                 bio,
                 location,
-                hourlyRate: parsedHourlyRate,
                 skills: parsedSkills,
                 profileImageUrl: imagePath,
             },
         });
 
         return {
-            ...profile,
+            ...withoutHourlyRate(profile),
             profileImageUrl: imagePath
                 ? getPublicUrl(PROFILE_IMAGE_BUCKET, imagePath)
                 : null,
@@ -227,7 +238,6 @@ const updateFreelancerProfile = async (userId, profileData, file) => {
         headline,
         bio,
         location,
-        hourlyRate,
         skills,
     } = profileData;
 
@@ -238,12 +248,6 @@ const updateFreelancerProfile = async (userId, profileData, file) => {
             : typeof skills === "string"
                 ? skills.split(",").map(skill => skill.trim()).filter(Boolean)
                 : [];
-
-    const parsedHourlyRate = hourlyRate === undefined
-        ? undefined
-        : hourlyRate === ""
-            ? null
-            : Number(hourlyRate);
 
     let newImagePath = null;
 
@@ -280,9 +284,6 @@ const updateFreelancerProfile = async (userId, profileData, file) => {
                 headline,
                 bio,
                 location,
-                ...(parsedHourlyRate !== undefined && {
-                    hourlyRate: parsedHourlyRate,
-                }),
                 ...(parsedSkills !== undefined && {
                     skills: parsedSkills,
                 }),
@@ -308,7 +309,7 @@ const updateFreelancerProfile = async (userId, profileData, file) => {
         }
 
         return {
-            ...profile,
+            ...withoutHourlyRate(profile),
             profileImageUrl: profile.profileImageUrl
                 ? getPublicUrl(
                     PROFILE_IMAGE_BUCKET,

@@ -23,6 +23,7 @@ import "./Settings.css";
 import { readUserData, writeUserData } from "../../services/api";
 import ProfileAvatar from "../../components/ProfileAvatar/ProfileAvatar";
 import AccountRoleSettings from "../../components/AccountRoleSettings";
+import { setLanguage, t, useLanguage } from "../../services/language";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -53,6 +54,7 @@ const sections = [
 ];
 
 export default function SettingsPage() {
+  const language = useLanguage();
   const navigate = useNavigate();
 
   const [activeSection, setActiveSection] = useState("profile");
@@ -257,20 +259,20 @@ export default function SettingsPage() {
     >
       <div className="settings-header">
         <div>
-          <span className="settings-eyebrow">ACCOUNT MANAGEMENT</span>
-          <h1>Settings</h1>
-          <p>Manage your account, preferences and security.</p>
+          <span className="settings-eyebrow">{t("ACCOUNT MANAGEMENT", language)}</span>
+          <h1>{t("Settings", language)}</h1>
+          <p>{t("Manage your account, preferences and security.", language)}</p>
         </div>
 
         <button className="settings-logout-button" onClick={handleLogout}>
           <LogOut size={17} />
-          Log out
+          {t("Log out", language)}
         </button>
       </div>
 
       <div className="settings-layout">
         <aside className="settings-sidebar">
-          <h3>Settings menu</h3>
+          <h3>{t("Settings menu", language)}</h3>
 
           {sections.map(({ id, label, icon: Icon }) => (
             <button
@@ -283,7 +285,7 @@ export default function SettingsPage() {
               onClick={() => setActiveSection(id)}
             >
               <Icon size={19} />
-              <span>{label}</span>
+              <span>{t(label, language)}</span>
               <ChevronRight size={16} />
             </button>
           ))}
@@ -569,11 +571,26 @@ export default function SettingsPage() {
             <section>
               <div className="settings-section-heading">
                 <div>
-                  <h2>Appearance</h2>
-                  <p>Choose how EthioLance looks on your device.</p>
+                  <h2>{t("Appearance", language)}</h2>
+                  <p>{t("Choose how EthioLance looks on your device.", language)}</p>
                 </div>
                 <Palette size={24} />
               </div>
+
+              <label className="settings-language-field">
+                {t("System language", language)}
+                <select
+                  value={language}
+                  onChange={(event) => {
+                    setLanguage(event.target.value);
+                    updateSetting("language", event.target.value);
+                  }}
+                >
+                  <option value="en">English</option>
+                  <option value="am">አማርኛ</option>
+                </select>
+                <small>{t("Choose the language used across EthioLance.", language)}</small>
+              </label>
 
               <div className="settings-theme-options">
                 <button
@@ -584,7 +601,7 @@ export default function SettingsPage() {
                   onClick={() => updateSetting("theme", "light")}
                 >
                   <div className="settings-theme-preview light-preview" />
-                  <strong>Light mode</strong>
+                  <strong>{t("Light mode", language)}</strong>
                   <span>Clean and bright</span>
                 </button>
 
@@ -596,7 +613,7 @@ export default function SettingsPage() {
                   onClick={() => updateSetting("theme", "dark")}
                 >
                   <div className="settings-theme-preview dark-preview" />
-                  <strong>Dark mode</strong>
+                  <strong>{t("Dark mode", language)}</strong>
                   <span>Comfortable in low light</span>
                 </button>
               </div>
@@ -613,7 +630,7 @@ export default function SettingsPage() {
                   </span>
                 )}
                 <button className="settings-save-button" onClick={saveSettings}>
-                  <Save size={17} /> Save appearance
+                  <Save size={17} /> {t("Save appearance", language)}
                 </button>
               </div>
             </section>

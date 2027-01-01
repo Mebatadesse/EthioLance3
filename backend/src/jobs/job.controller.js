@@ -9,20 +9,26 @@ const {
     getJobCategoryById,
 } = require("./job.service");
 
+const withoutRateAndWorkLocation = (job) => {
+    if (!job) return job;
+    const visibleJob = { ...job };
+    delete visibleJob.hourlyMinRate;
+    delete visibleJob.hourlyMaxRate;
+    delete visibleJob.location;
+    delete visibleJob.isRemote;
+    return visibleJob;
+};
+
 const createJobController = async (req, res) => {
     const {
         title,
         description,
         contractType,
-        hourlyMinRate,
-        hourlyMaxRate,
         fixedBudget,
         deadline,
         requiredSkills,
         attachments,
         categoryId,
-        location,
-        isRemote,
     } = req.body;
 
     if (
@@ -40,10 +46,10 @@ const createJobController = async (req, res) => {
         });
     }
 
-    if (!["HOURLY", "FIXED_PRICE"].includes(contractType)) {
+    if (contractType !== "FIXED_PRICE") {
         return res.status(400).json({
             success: false,
-            message: "Contract type must be HOURLY or FIXED_PRICE",
+            message: "Only fixed-price jobs are supported",
         });
     }
 
@@ -91,106 +97,41 @@ const createJobController = async (req, res) => {
         });
     }
 
-    if (
-        location !== undefined &&
-        (typeof location !== "string" || !location.trim())
-    ) {
-        return res.status(400).json({
-            success: false,
-            message: "Location must be a non-empty string",
-        });
-    }
-
-    if (
-        isRemote !== undefined &&
-        typeof isRemote !== "boolean"
-    ) {
-        return res.status(400).json({
-            success: false,
-            message: "isRemote must be a boolean",
-        });
-    }
-
-    if (isRemote === true && location !== undefined) {
-        return res.status(400).json({
-            success: false,
-            message: "Remote jobs should not have a physical location",
-        });
-    }
-
-    if (isRemote !== true && !location?.trim()) {
-        return res.status(400).json({
-            success: false,
-            message: "Location is required for non-remote jobs",
-        });
-    }
-
     const jobData = {
         title: title.trim(),
         description: description.trim(),
-        contractType,
+        contractType: "FIXED_PRICE",
         deadline: parsedDeadline,
         requiredSkills: requiredSkills || [],
         attachments: attachments || [],
-        location: isRemote === true ? null : location.trim(),
-        isRemote: isRemote === true,
+        location: null,
+        isRemote: true,
         categoryId: parsedCategoryId,
         clientId: req.user.userId,
     };
 
-    if (contractType === "HOURLY") {
-        const minRate = Number(hourlyMinRate);
-        const maxRate = Number(hourlyMaxRate);
-
-        if (
-            hourlyMinRate === undefined ||
-            hourlyMaxRate === undefined ||
-            !Number.isFinite(minRate) ||
-            !Number.isFinite(maxRate) ||
-            minRate <= 0 ||
-            maxRate < minRate
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: "Hourly jobs require valid positive minimum and maximum rates, with maximum not less than minimum",
-            });
-        }
-
-        jobData.hourlyMinRate = minRate;
-        jobData.hourlyMaxRate = maxRate;
-        jobData.fixedBudget = null;
+    const budget = Number(fixedBudget);
+    if (!Number.isFinite(budget) || budget <= 0) {
+        return res.status(400).json({
+            success: false,
+            message: "Fixed-price jobs require a positive fixed budget",
+        });
     }
-
-    if (contractType === "FIXED_PRICE") {
-        const budget = Number(fixedBudget);
-
-        if (
-            fixedBudget === undefined ||
-            !Number.isFinite(budget) ||
-            budget <= 0
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: "Fixed-price jobs require a positive fixed budget",
-            });
-        }
-
-        jobData.fixedBudget = budget;
-        jobData.hourlyMinRate = null;
-        jobData.hourlyMaxRate = null;
-    }
+    jobData.fixedBudget = budget;
+    jobData.hourlyMinRate = null;
+    jobData.hourlyMaxRate = null;
 
     const job = await createJob(jobData);
 
     return res.status(201).json({
         success: true,
         message: "Job created successfully",
-        job,
+        job: withoutRateAndWorkLocation(job),
     });
 };
 
 const getJobsController = async (req, res) => {
-    const { categoryId, skill, location, isRemote } = req.query;
+    const { categoryId, skill } = req.query;
 
     const filters = {};
 
@@ -221,33 +162,11 @@ const getJobsController = async (req, res) => {
         filters.skill = skill.trim();
     }
 
-    if (location !== undefined) {
-        if (typeof location !== "string" || !location.trim()) {
-            return res.status(400).json({
-                success: false,
-                message: "Location must be a non-empty string",
-            });
-        }
-
-        filters.location = location.trim();
-    }
-
-    if (isRemote !== undefined) {
-        if (!["true", "false"].includes(isRemote)) {
-            return res.status(400).json({
-                success: false,
-                message: "isRemote must be true or false",
-            });
-        }
-
-        filters.isRemote = isRemote === "true";
-    }
-
     const jobs = await getJobs(filters);
 
     return res.status(200).json({
         success: true,
-        jobs,
+        jobs: jobs.map(withoutRateAndWorkLocation),
     });
 };
 
@@ -284,7 +203,7 @@ const getJobByIdController = async (req, res) => {
 
     return res.status(200).json({
         success: true,
-        job,
+        job: withoutRateAndWorkLocation(job),
     });
 };
 
@@ -326,15 +245,11 @@ const updateJobController = async (req, res) => {
         title,
         description,
         contractType,
-        hourlyMinRate,
-        hourlyMaxRate,
         fixedBudget,
         deadline,
         requiredSkills,
         attachments,
         categoryId,
-        location,
-        isRemote,
     } = req.body;
 
     const jobData = {};
@@ -361,65 +276,25 @@ const updateJobController = async (req, res) => {
         jobData.description = description.trim();
     }
 
-    if (
-        contractType !== undefined ||
-        hourlyMinRate !== undefined ||
-        hourlyMaxRate !== undefined ||
-        fixedBudget !== undefined
-    ) {
-        const newContractType = contractType || existingJob.contractType;
-
-        if (!["HOURLY", "FIXED_PRICE"].includes(newContractType)) {
+    if (contractType !== undefined || fixedBudget !== undefined) {
+        if (contractType !== undefined && contractType !== "FIXED_PRICE") {
             return res.status(400).json({
                 success: false,
-                message: "Invalid contract type",
+                message: "Only fixed-price jobs are supported",
             });
         }
 
-        jobData.contractType = newContractType;
-
-        if (newContractType === "HOURLY") {
-            const minRate = Number(
-                hourlyMinRate ?? existingJob.hourlyMinRate
-            );
-
-            const maxRate = Number(
-                hourlyMaxRate ?? existingJob.hourlyMaxRate
-            );
-
-            if (
-                !Number.isFinite(minRate) ||
-                !Number.isFinite(maxRate) ||
-                minRate <= 0 ||
-                maxRate < minRate
-            ) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Valid hourly minimum and maximum rates are required",
-                });
-            }
-
-            jobData.hourlyMinRate = minRate;
-            jobData.hourlyMaxRate = maxRate;
-            jobData.fixedBudget = null;
+        const budget = Number(fixedBudget ?? existingJob.fixedBudget);
+        if (!Number.isFinite(budget) || budget <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid fixed budget is required",
+            });
         }
-
-        if (newContractType === "FIXED_PRICE") {
-            const budget = Number(
-                fixedBudget ?? existingJob.fixedBudget
-            );
-
-            if (!Number.isFinite(budget) || budget <= 0) {
-                return res.status(400).json({
-                    success: false,
-                    message: "A valid fixed budget is required",
-                });
-            }
-
-            jobData.fixedBudget = budget;
-            jobData.hourlyMinRate = null;
-            jobData.hourlyMaxRate = null;
-        }
+        jobData.contractType = "FIXED_PRICE";
+        jobData.fixedBudget = budget;
+        jobData.hourlyMinRate = null;
+        jobData.hourlyMaxRate = null;
     }
 
     if (deadline !== undefined) {
@@ -488,64 +363,6 @@ const updateJobController = async (req, res) => {
         jobData.categoryId = parsedCategoryId;
     }
 
-    if (
-        isRemote !== undefined &&
-        typeof isRemote !== "boolean"
-    ) {
-        return res.status(400).json({
-            success: false,
-            message: "isRemote must be a boolean",
-        });
-    }
-
-    if (
-        location !== undefined &&
-        (typeof location !== "string" || !location.trim())
-    ) {
-        return res.status(400).json({
-            success: false,
-            message: "Location must be a non-empty string",
-        });
-    }
-
-    const finalIsRemote = isRemote ?? existingJob.isRemote;
-
-    const finalLocation = location !== undefined
-        ? location.trim()
-        : existingJob.location;
-
-    if (finalIsRemote === true) {
-        if (location !== undefined && location.trim()) {
-            return res.status(400).json({
-                success: false,
-                message: "Remote jobs should not have a physical location",
-            });
-        }
-
-        if (
-            isRemote !== undefined ||
-            location !== undefined
-        ) {
-            jobData.isRemote = true;
-            jobData.location = null;
-        }
-    } else {
-        if (!finalLocation || !finalLocation.trim()) {
-            return res.status(400).json({
-                success: false,
-                message: "Location is required for non-remote jobs",
-            });
-        }
-
-        if (
-            isRemote !== undefined ||
-            location !== undefined
-        ) {
-            jobData.isRemote = false;
-            jobData.location = finalLocation.trim();
-        }
-    }
-
     if (Object.keys(jobData).length === 0) {
         return res.status(400).json({
             success: false,
@@ -558,7 +375,7 @@ const updateJobController = async (req, res) => {
     return res.status(200).json({
         success: true,
         message: "Job updated successfully",
-        job,
+        job: withoutRateAndWorkLocation(job),
     });
 };
 

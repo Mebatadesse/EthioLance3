@@ -50,7 +50,6 @@ export default function BrowseJobs() {
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("newest");
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const [contractFilter, setContractFilter] = useState("all");
 
   const [selectedJob, setSelectedJob] = useState(null);
   const [profileUserId, setProfileUserId] = useState(null);
@@ -131,25 +130,16 @@ export default function BrowseJobs() {
   };
 
   const getJobBudget = (job) => {
-    if (job.contractType === "HOURLY") {
-      return {
-        label: "Hourly rate",
-        value: `ETB ${formatMoney(job.hourlyMinRate)} – ${formatMoney(
-          job.hourlyMaxRate
-        )} / hr`,
-        sortValue: Number(job.hourlyMinRate || 0),
-      };
-    }
-
     return {
-      
-      value: `ETB ${formatMoney(job.fixedBudget)}`,
+      label: "Fixed budget",
+      value: job.fixedBudget == null
+        ? "Budget open"
+        : `ETB ${formatMoney(job.fixedBudget)}`,
       sortValue: Number(job.fixedBudget || 0),
     };
   };
 
-  const getContractLabel = (job) =>
-    job.contractType === "HOURLY" ? "Hourly" : "Fixed Price";
+  const getContractLabel = () => "Fixed Price";
 
   const getCategoryName = (job) =>
     job.category?.name || "Uncategorized";
@@ -273,11 +263,7 @@ export default function BrowseJobs() {
           categoryFilter === "all" ||
           getCategoryName(job) === categoryFilter;
 
-        const matchesContract =
-          contractFilter === "all" ||
-          job.contractType === contractFilter;
-
-        return matchesSearch && matchesCategory && matchesContract;
+        return matchesSearch && matchesCategory;
       })
       .sort((first, second) => {
         if (sortBy === "budget-high") {
@@ -299,7 +285,7 @@ export default function BrowseJobs() {
           new Date(first.createdAt || 0)
         );
       });
-  }, [jobs, search, sortBy, categoryFilter, contractFilter]);
+  }, [jobs, search, sortBy, categoryFilter]);
 
   // --------------------------------------------------
   // PROPOSAL FORM
@@ -320,11 +306,7 @@ export default function BrowseJobs() {
 
     setProposalData({
       ...INITIAL_PROPOSAL,
-      bidAmount: String(
-        job.contractType === "HOURLY"
-          ? job.hourlyMinRate || ""
-          : job.fixedBudget || ""
-      ),
+      bidAmount: String(job.fixedBudget || ""),
     });
 
     setProposalError("");
@@ -520,22 +502,6 @@ export default function BrowseJobs() {
             <ChevronDown size={14} />
           </label>
 
-          <label className="browse-jobs-filter">
-            <BriefcaseBusiness size={15} />
-
-            <select
-              value={contractFilter}
-              onChange={(event) => setContractFilter(event.target.value)}
-              aria-label="Filter by contract type"
-            >
-              <option value="all">All contract types</option>
-              <option value="FIXED_PRICE">Fixed Price</option>
-              <option value="HOURLY">Hourly</option>
-            </select>
-
-            <ChevronDown size={14} />
-          </label>
-
           <label className="browse-jobs-sort">
             <SlidersHorizontal size={15} />
 
@@ -562,13 +528,12 @@ export default function BrowseJobs() {
             {filteredJobs.length === 1 ? "project" : "projects"} available
           </span>
 
-          {(search || categoryFilter !== "all" || contractFilter !== "all") && (
+          {(search || categoryFilter !== "all") && (
             <button
               type="button"
               onClick={() => {
                 setSearch("");
                 setCategoryFilter("all");
-                setContractFilter("all");
               }}
             >
               Clear filters
@@ -668,20 +633,6 @@ export default function BrowseJobs() {
                       </span>
 
                       <span>
-                        {job.isRemote ? (
-                          <>
-                            <Globe size={15} />
-                            Remote
-                          </>
-                        ) : (
-                          <>
-                            <MapPin size={15} />
-                            {job.location || "Location not specified"}
-                          </>
-                        )}
-                      </span>
-
-                      <span>
                         <BriefcaseBusiness size={15} />
                         {getContractLabel(job)}
                       </span>
@@ -741,7 +692,7 @@ export default function BrowseJobs() {
               <h3>No matching projects</h3>
 
               <p>
-                {search || categoryFilter !== "all" || contractFilter !== "all"
+                {search || categoryFilter !== "all"
                   ? "Try adjusting your search or filters to find more opportunities."
                   : "There are currently no open projects. Please check again later."}
               </p>
@@ -751,7 +702,6 @@ export default function BrowseJobs() {
                 onClick={() => {
                   setSearch("");
                   setCategoryFilter("all");
-                  setContractFilter("all");
                 }}
               >
                 Clear filters
@@ -1027,11 +977,7 @@ export default function BrowseJobs() {
 
               <div className="browse-proposal-grid">
                 <div className="browse-proposal-field">
-                  <label htmlFor="bidAmount">
-                    {proposalJob.contractType === "HOURLY"
-                      ? "Your Hourly Rate (ETB)"
-                      : "Your Proposed Bid (ETB)"}
-                  </label>
+                  <label htmlFor="bidAmount">Your Proposed Bid (ETB)</label>
 
                   <input
                     id="bidAmount"

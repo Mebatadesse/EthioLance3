@@ -52,7 +52,7 @@ export default function PublicProfileModal({ userId, onClose }) {
     (record?.role === "CLIENT" ? profile.companyName : "") || "EthioLance member";
   const isFreelancer = record?.role === "FREELANCER";
   const hasDetails = Boolean(
-    profile.bio || profile.headline || profile.location || profile.hourlyRate ||
+    profile.bio || profile.headline || profile.location ||
     profile.skills?.length || profile.experiences?.length || profile.educations?.length ||
     profile.certifications?.length || profile.portfolioItems?.length ||
     profile.companyName || profile.website || profile.projects?.length ||

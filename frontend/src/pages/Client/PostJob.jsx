@@ -219,7 +219,6 @@ export default function PostJob({ changePage }) {
       requiredSkills: skillsArray,
       attachments: attachmentsArray,
       categoryId: Number(categoryId),
-      isRemote: true,
       ...pricingData,
     };
 

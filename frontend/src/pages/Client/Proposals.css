@@ -403,3 +403,16 @@
 .ethio-contract-form-actions .ethio-proposal-modal-done { width: auto; padding: 0 18px; }
 @media(max-width:650px){.ethio-contract-form-grid{grid-template-columns:1fr}.ethio-contract-milestone{grid-template-columns:1fr 1fr}.ethio-contract-remove-milestone{grid-column:2;justify-self:end}.ethio-contract-form-actions{flex-direction:column-reverse}.ethio-contract-form-actions>button{width:100%!important}}
 
+/* Shared proposal dialog sizing and mobile behavior */
+.ethio-proposal-modal-overlay { z-index: 1200; overflow-y: auto; overscroll-behavior: contain; }
+.ethio-proposal-modal { box-sizing: border-box; width: min(100%, 620px); margin: auto; }
+.ethio-contract-offer-modal { width: min(100%, 760px); }
+.ethio-proposal-modal-close { padding: 0; cursor: pointer; }
+.ethio-proposal-modal-close:disabled { opacity: .5; cursor: wait; }
+.ethio-proposal-modal input, .ethio-proposal-modal select, .ethio-proposal-modal textarea { box-sizing: border-box; }
+@media(max-width:600px) {
+  .ethio-proposal-modal-overlay { align-items: center; padding: 14px; }
+  .ethio-proposal-modal, .ethio-contract-offer-modal { width: 100%; max-height: calc(100dvh - 28px); padding: 24px 20px; border-radius: 16px; }
+  .ethio-contract-milestone { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+

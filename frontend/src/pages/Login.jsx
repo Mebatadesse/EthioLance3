@@ -18,6 +18,7 @@ import {
 
 import "./LoginPage.css";
 import { getProfileSetupPath } from "../services/profileSetupRouting";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -41,8 +42,20 @@ function Login({ onClose, onRegisterClick }) {
 
   const [requiresOtp, setRequiresOtp] = useState(false);
   const [otp, setOtp] = useState("");
+  const [isResendingOtp, setIsResendingOtp] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [messageType, setMessageType] = useState("error");
+  const [googleError, setGoogleError] = useState("");
 
   const otpRefs = useRef([]);
+
+  useEffect(() => {
+    if (!resendCooldown) return undefined;
+    const timer = window.setTimeout(() => {
+      setResendCooldown((remaining) => Math.max(remaining - 1, 0));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendCooldown]);
 
   // ================================
   // CLOSE MODAL
@@ -147,6 +160,7 @@ function Login({ onClose, onRegisterClick }) {
       if (data.requiresOtp) {
         setRequiresOtp(true);
         setOtp("");
+        setResendCooldown(60);
         setMessage("");
 
         setTimeout(() => {
@@ -167,6 +181,38 @@ function Login({ onClose, onRegisterClick }) {
       );
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setIsResendingOtp(true);
+    setMessage("");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/resend-login-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.success) {
+        const waitSeconds = Number(data.message?.match(/wait\s+(\d+)\s+seconds?/i)?.[1]);
+        if (response.status === 429 && waitSeconds) setResendCooldown(waitSeconds);
+        setMessageType(response.status === 429 ? "info" : "error");
+        throw new Error(data.message || "Could not resend the verification code.");
+      }
+
+      setOtp("");
+      setMessageType("success");
+      setResendCooldown(60);
+      setMessage(data.message || "A new verification code has been sent to your email.");
+      otpRefs.current[0]?.focus();
+    } catch (error) {
+      setMessage(error.message || "Could not resend the verification code.");
+    } finally {
+      setIsResendingOtp(false);
     }
   };
 
@@ -285,6 +331,7 @@ function Login({ onClose, onRegisterClick }) {
   const handleBackToLogin = () => {
     setRequiresOtp(false);
     setOtp("");
+    setResendCooldown(0);
     setMessage("");
   };
 
@@ -296,9 +343,25 @@ function Login({ onClose, onRegisterClick }) {
     navigate("/forgot-password");
   };
 
-  const handleGoogleLogin = () => {
-    // Google authentication is not connected yet.
-    alert("Google login will be available soon.");
+  const handleGoogleLogin = async (idToken) => {
+    setIsLoading(true);
+    setGoogleError("");
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/google`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Google sign-in failed.");
+      }
+      await saveUserAndRedirect(data);
+    } catch (error) {
+      setGoogleError(error.message || "Google sign-in failed. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // ================================
@@ -491,10 +554,23 @@ function Login({ onClose, onRegisterClick }) {
                     </div>
 
                     {message && (
-                      <p className="login-message" role="alert">
+                      <p className={`login-message ${messageType}`} role={messageType === "error" ? "alert" : "status"}>
                         {message}
                       </p>
                     )}
+
+                    <button
+                      type="button"
+                      className="otp-resend-button"
+                      onClick={handleResendOtp}
+                      disabled={isLoading || isResendingOtp || resendCooldown > 0}
+                    >
+                      {isResendingOtp
+                        ? "Sending code..."
+                        : resendCooldown > 0
+                          ? `Resend code in ${resendCooldown}s`
+                          : "Resend verification code"}
+                    </button>
 
                     <button
                       type="submit"
@@ -667,38 +743,8 @@ function Login({ onClose, onRegisterClick }) {
                   {/* SOCIAL LOGIN */}
 
                   <div className="social-login">
-                    <button
-                      type="button"
-                      onClick={handleGoogleLogin}
-                    >
-                      <svg
-                        viewBox="0 0 48 48"
-                        width="21"
-                        height="21"
-                        aria-hidden="true"
-                      >
-                        <path
-                          fill="#EA4335"
-                          d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
-                          transform="translate(0 4)"
-                        />
-                        <path
-                          fill="#4285F4"
-                          d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.26 5.64c4.23-3.91 6.53-9.67 6.53-17.29z"
-                        />
-                        <path
-                          fill="#FBBC05"
-                          d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a23.94 23.94 0 0 0 0 21.56l7.98-6.19z"
-                          transform="translate(0 0)"
-                        />
-                        <path
-                          fill="#34A853"
-                          d="M24 48c6.48 0 11.93-2.13 15.9-5.79l-7.26-5.64c-2.01 1.35-4.59 2.15-8.64 2.15-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
-                        />
-                      </svg>
-
-                      Continue with Google
-                    </button>
+                    <GoogleSignInButton onCredential={handleGoogleLogin} onError={setGoogleError} disabled={isLoading} />
+                    {googleError && <p className="login-message" role="alert">{googleError}</p>}
                   </div>
 
                   {/* REGISTER */}

@@ -190,6 +190,22 @@ export default function Proposals({ changePage }) {
   const [error, setError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
 
+  useEffect(() => {
+    if (!selectedProposal && !contractProposal) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event) => {
+      if (event.key !== "Escape") return;
+      setSelectedProposal(null);
+      setContractProposal(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [selectedProposal, contractProposal]);
+
   // Fetch proposals using existing backend endpoints
   const fetchProposals = useCallback(async () => {
     setLoading(true);
@@ -981,10 +997,14 @@ export default function Proposals({ changePage }) {
       {selectedProposal && (
         <div
           className="ethio-proposal-modal-overlay"
+          role="presentation"
           onClick={() => setSelectedProposal(null)}
         >
           <div
             className="ethio-proposal-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ethio-proposal-details-title"
             onClick={(e) => e.stopPropagation()}
           >
 
@@ -992,11 +1012,12 @@ export default function Proposals({ changePage }) {
               type="button"
               className="ethio-proposal-modal-close"
               onClick={() => setSelectedProposal(null)}
+              aria-label="Close proposal details"
             >
               <X size={20} />
             </button>
 
-            <h2>Proposal Details</h2>
+            <h2 id="ethio-proposal-details-title">Proposal Details</h2>
 
             <h3>{selectedProposal.freelancer}</h3>
 

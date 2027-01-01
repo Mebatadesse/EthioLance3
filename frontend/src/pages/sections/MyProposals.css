@@ -368,6 +368,24 @@
   white-space: pre-wrap;
 }
 
+.ethio-myproposals-modal-overlay { z-index: 1200; overflow-y: auto; overscroll-behavior: contain; }
+.ethio-myproposals-modal { box-sizing: border-box; width: min(100%, 620px); max-height: min(84vh, 760px); border: 1px solid #eee5d8; box-shadow: 0 24px 70px rgba(25, 20, 14, .24); }
+.ethio-myproposals-modal-header { gap: 20px; padding: 24px 28px; }
+.ethio-myproposals-modal-header h2 { max-width: 48ch; font-size: clamp(19px, 2.5vw, 24px); line-height: 1.35; overflow-wrap: anywhere; }
+.ethio-myproposals-modal-header button { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 9px; }
+.ethio-myproposals-modal-header button:hover { background: rgba(0, 0, 0, .06); }
+.ethio-myproposals-modal-body { padding: 24px 28px 28px; }
+.ethio-myproposals-modal-info { align-items: baseline; }
+.ethio-myproposals-modal-info strong { max-width: 70%; overflow-wrap: anywhere; }
+.ethio-myproposals-modal-cover-letter, .ethio-myproposals-cover-letter { padding: 17px; border: 1px solid #eee8df; border-radius: 12px; background: #fffdfa; }
+.ethio-myproposals-modal button:focus-visible { outline: 3px solid rgba(217, 154, 37, .35); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .ethio-myproposals-modal-overlay { align-items: center; padding: 12px; }
+  .ethio-myproposals-modal { max-height: calc(100dvh - 24px); border-radius: 15px; }
+  .ethio-myproposals-modal-header { padding: 19px 20px; }
+  .ethio-myproposals-modal-body { padding: 16px 20px 22px; }
+}
+
 @media (max-width: 900px) {
   .ethio-myproposals-stats {
     grid-template-columns: repeat(2, 1fr);

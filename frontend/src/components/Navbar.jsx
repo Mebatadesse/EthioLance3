@@ -9,8 +9,10 @@ import {
 } from "lucide-react";
 
 import "./Navbar.css";
+import { t, useLanguage } from "../services/language";
 
 function Navbar({ onLoginClick, onRegisterClick }) {
+  const language = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const closeMenu = () => {
@@ -70,7 +72,7 @@ function Navbar({ onLoginClick, onRegisterClick }) {
             onClick={closeMenu}
           >
             <Home size={17} />
-            Home
+            {t("Home", language)}
           </a>
 
           <a
@@ -78,7 +80,7 @@ function Navbar({ onLoginClick, onRegisterClick }) {
             className="nav-link"
             onClick={closeMenu}
           >
-            Find Jobs
+            {t("Find Jobs", language)}
           </a>
 
           <a
@@ -86,7 +88,7 @@ function Navbar({ onLoginClick, onRegisterClick }) {
             className="nav-link"
             onClick={closeMenu}
           >
-            Find Freelancers
+            {t("Find Freelancers", language)}
           </a>
 
           <a
@@ -94,7 +96,7 @@ function Navbar({ onLoginClick, onRegisterClick }) {
             className="nav-link"
             onClick={closeMenu}
           >
-            Categories
+            {t("Categories", language)}
             <ChevronDown size={15} />
           </a>
 
@@ -103,7 +105,7 @@ function Navbar({ onLoginClick, onRegisterClick }) {
             className="nav-link"
             onClick={closeMenu}
           >
-            About
+            {t("About", language)}
           </a>
 
           <a
@@ -111,7 +113,7 @@ function Navbar({ onLoginClick, onRegisterClick }) {
             className="nav-link"
             onClick={closeMenu}
           >
-            Contact
+            {t("Contact", language)}
           </a>
 
           <form className="nav-search mobile-nav-search" role="search" onSubmit={handleSearchSubmit}>
@@ -127,14 +129,14 @@ function Navbar({ onLoginClick, onRegisterClick }) {
               href="/login"
               onClick={handleLoginClick}
             >
-              Sign In
+              {t("Sign In", language)}
             </a>
 
             <a
               href="/register"
               onClick={handleRegisterClick}
             >
-              Sign Up
+              {t("Sign Up", language)}
             </a>
 
           </div>
@@ -164,7 +166,7 @@ function Navbar({ onLoginClick, onRegisterClick }) {
             className="nav-login"
             onClick={handleLoginClick}
           >
-            Sign In
+            {t("Sign In", language)}
           </a>
 
           <a
@@ -172,7 +174,7 @@ function Navbar({ onLoginClick, onRegisterClick }) {
             className="nav-register"
             onClick={handleRegisterClick}
           >
-            Sign Up
+            {t("Sign Up", language)}
           </a>
 
         </div>

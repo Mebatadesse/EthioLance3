@@ -9,7 +9,7 @@ const createJob = async (jobData) => {
 };
 
 const getJobs = async (filters = {}) => {
-    const { categoryId, skill, location, isRemote } = filters;
+    const { categoryId, skill } = filters;
 
     const where = {
         status: "OPEN",
@@ -23,17 +23,6 @@ const getJobs = async (filters = {}) => {
         where.requiredSkills = {
             has: skill,
         };
-    }
-
-    if (location) {
-        where.location = {
-            contains: location,
-            mode: "insensitive",
-        };
-    }
-
-    if (isRemote !== undefined) {
-        where.isRemote = isRemote;
     }
 
     const jobs = await prisma.job.findMany({
@@ -84,8 +73,6 @@ const getFeaturedJobs = async (search = "") => {
             description: true,
             contractType: true,
             fixedBudget: true,
-            hourlyMinRate: true,
-            hourlyMaxRate: true,
             createdAt: true,
             category: { select: { name: true } },
         },
@@ -130,10 +117,21 @@ const updateJob = async (jobId, jobData) => {
 };
 
 const deleteJob = async (jobId) => {
-    const job = await prisma.job.delete({
-        where: {
-            id: jobId,
-        },
+    return prisma.$transaction(async (tx) => {
+        const proposals = await tx.proposal.findMany({
+            where: { jobId },
+            select: { contract: { select: { id: true } } },
+        });
+
+        if (proposals.some((proposal) => proposal.contract)) {
+            const error = new Error("This job has a contract and cannot be deleted.");
+            error.statusCode = 409;
+            throw error;
+        }
+
+        await tx.conversation.deleteMany({ where: { jobId } });
+        await tx.proposal.deleteMany({ where: { jobId } });
+        return tx.job.delete({ where: { id: jobId } });
     });
 }
 

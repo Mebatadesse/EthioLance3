@@ -27,6 +27,10 @@ const uploadCertificate = createUpload([
     "application/pdf",
 ]);
 
+const uploadExperienceDocument = createUpload([
+    "application/pdf",
+], 10 * 1024 * 1024);
+
 const uploadPortfolio = createUpload([
     "image/jpeg",
     "image/png",
@@ -35,9 +39,13 @@ const uploadPortfolio = createUpload([
     "audio/mpeg",
     "video/mp4",
 ], 50 * 1024 * 1024);
-
+const uploadEducationDocument = createUpload([
+    "application/pdf",
+], 10 * 1024 * 1024);
 module.exports = {
     uploadProfileImage,
     uploadCertificate,
+    uploadExperienceDocument,
+     uploadEducationDocument,
     uploadPortfolio,
 };

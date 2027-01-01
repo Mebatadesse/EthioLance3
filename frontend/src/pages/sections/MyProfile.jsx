@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Award, BriefcaseBusiness, Camera, Check, Clock3,
   ExternalLink, FolderOpen, GraduationCap, Languages, MapPin, Pencil,
-  Plus, Save, Trash2, UserRound, X, Globe, DollarSign, Mail, Link2, FileText,
+  Plus, Save, Trash2, UserRound, X, Globe, Mail, Link2, FileText,
 } from "lucide-react";
 import "./MyProfile.css";
 import Portfolio from "./Portfolio";
@@ -11,7 +11,7 @@ import { apiRequest, getCurrentUser, readUserData, writeUserData } from "../../s
 const STORAGE_KEY = "ethioLanceProfile";
 const DEFAULT_PROFILE = {
   name: "Your Name", title: "Add your professional title", location: "",
-  bio: "", email: "", hourlyRate: "", experience: "", availability: "Available",
+  bio: "", email: "", experience: "", availability: "Available",
   languages: "Amharic, English", website: "", avatar: "", skills: [],
   experienceHistory: [], educationHistory: [], certifications: [], portfolio: [],
 };
@@ -42,15 +42,17 @@ const toDateLabel = (value) => value ? new Date(value).toLocaleDateString(undefi
 
 function mapApiProfile(apiProfile, currentProfile) {
   const user = getCurrentUser();
-  const experienceHistory = (apiProfile.experiences || []).map((item) => ({
-    id: item.id,
-    jobTitle: item.jobTitle || "",
-    company: item.company || "",
-    location: item.location || "",
-    startDate: item.startDate ? item.startDate.slice(0, 10) : "",
-    endDate: item.endDate ? item.endDate.slice(0, 10) : "",
-    description: item.description || "",
-  }));
+ const experienceHistory = (apiProfile.experiences || []).map((item) => ({
+  id: item.id,
+  jobTitle: item.jobTitle || "",
+  company: item.company || "",
+  location: item.location || "",
+  startDate: item.startDate ? item.startDate.slice(0, 10) : "",
+  endDate: item.endDate ? item.endDate.slice(0, 10) : "",
+  description: item.description || "",
+  attachmentDownloadUrl: item.attachmentDownloadUrl || "",
+  attachmentName: item.attachmentName || "",
+}));
   const educationHistory = (apiProfile.educations || []).map((item) => ({
     id: item.id,
     degree: item.degree || "",
@@ -83,7 +85,6 @@ function mapApiProfile(apiProfile, currentProfile) {
     title: apiProfile.headline || "",
     location: apiProfile.location || "",
     bio: apiProfile.bio || "",
-    hourlyRate: apiProfile.hourlyRate ?? "",
     avatar: apiProfile.profileImageUrl || "",
     skills: Array.isArray(apiProfile.skills) ? apiProfile.skills : [],
     experienceHistory,
@@ -197,7 +198,7 @@ export default function MyProfile({ onNavigate }) {
 
   const completion = useMemo(() => {
     const checks = [profile.name, profile.title, profile.location, profile.bio, profile.avatar,
-      profile.hourlyRate, profile.skills.length, profile.experienceHistory.length,
+      profile.skills.length, profile.experienceHistory.length,
       profile.educationHistory.length, profile.portfolio.length, profile.certifications.length];
     return Math.round(checks.filter(Boolean).length / checks.length * 100);
   }, [profile]);
@@ -230,7 +231,6 @@ export default function MyProfile({ onNavigate }) {
             headline: draft.title && draft.title !== DEFAULT_PROFILE.title ? draft.title : null,
             bio: draft.bio || null,
             location: draft.location || null,
-            hourlyRate: draft.hourlyRate ? Number(draft.hourlyRate) : null,
             skills: draft.skills,
           }),
         });
@@ -259,7 +259,6 @@ export default function MyProfile({ onNavigate }) {
         headline: draft.title && draft.title !== DEFAULT_PROFILE.title ? String(draft.title).trim() || null : null,
         bio: String(draft.bio || "").trim() || null,
         location: String(draft.location || "").trim() || null,
-        hourlyRate: draft.hourlyRate === "" ? null : Number(draft.hourlyRate),
         skills: draft.skills,
       };
       let updatedProfile;
@@ -280,7 +279,6 @@ export default function MyProfile({ onNavigate }) {
         title: updatedProfile.headline || "",
         bio: updatedProfile.bio || "",
         location: updatedProfile.location || "",
-        hourlyRate: updatedProfile.hourlyRate ?? "",
         skills: Array.isArray(updatedProfile.skills) ? updatedProfile.skills : draft.skills,
       };
       writeUserData(STORAGE_KEY, nextProfile);
@@ -308,7 +306,6 @@ export default function MyProfile({ onNavigate }) {
             headline: draft.title && draft.title !== DEFAULT_PROFILE.title ? draft.title : null,
             bio: draft.bio || null,
             location: draft.location || null,
-            hourlyRate: draft.hourlyRate ? Number(draft.hourlyRate) : null,
             skills: draft.skills,
           }),
         });
@@ -346,7 +343,6 @@ export default function MyProfile({ onNavigate }) {
             headline: draft.title && draft.title !== DEFAULT_PROFILE.title ? draft.title : null,
             bio: draft.bio || null,
             location: draft.location || null,
-            hourlyRate: draft.hourlyRate ? Number(draft.hourlyRate) : null,
             skills: draft.skills,
           }),
         });
@@ -385,61 +381,162 @@ export default function MyProfile({ onNavigate }) {
       setError(requestError.message || "Could not save education.");
     } finally { setEducationSaving(false); }
   };
-  const saveExperience = async () => {
-    setExperienceSaving(true);
-    setError("");
+ const saveExperience = async () => {
+  setExperienceSaving(true);
+  setError("");
+
+  try {
+    // Ensure the freelancer profile exists.
     try {
-      try {
-        await apiRequest("/profiles/freelancer/me");
-      } catch (profileError) {
-        if (profileError.message !== "Freelancer profile not found") throw profileError;
-        await apiRequest("/profiles/freelancer/me", {
-          method: "POST",
-          body: JSON.stringify({
-            headline: draft.title && draft.title !== DEFAULT_PROFILE.title ? draft.title : null,
-            bio: draft.bio || null,
-            location: draft.location || null,
-            hourlyRate: draft.hourlyRate ? Number(draft.hourlyRate) : null,
-            skills: draft.skills,
-          }),
-        });
+      await apiRequest("/profiles/freelancer/me");
+    } catch (profileError) {
+      if (profileError.message !== "Freelancer profile not found") {
+        throw profileError;
       }
-      const before = profile.experienceHistory;
-      const after = draft.experienceHistory;
-      for (const item of before) {
-        if (Number.isInteger(item.id) && !after.some((next) => next.id === item.id)) {
-          await apiRequest(`/profiles/freelancer/experiences/${item.id}`, { method: "DELETE" });
+
+      await apiRequest("/profiles/freelancer/me", {
+        method: "POST",
+        body: JSON.stringify({
+          headline: draft.title || null,
+          bio: draft.bio || null,
+          location: draft.location || null,
+          skills: draft.skills,
+        }),
+      });
+    }
+
+    const before = profile.experienceHistory;
+    const after = draft.experienceHistory;
+
+    // Delete removed experiences.
+    for (const item of before) {
+      if (
+        Number.isInteger(item.id) &&
+        !after.some((next) => next.id === item.id)
+      ) {
+        await apiRequest(
+          `/profiles/freelancer/experiences/${item.id}`,
+          { method: "DELETE" }
+        );
+      }
+    }
+
+    const saved = [];
+
+    // Create or update experiences.
+    for (const item of after) {
+      const jobTitle = String(
+        item.jobTitle || item.position || ""
+      ).trim();
+
+      const company = String(item.company || "").trim();
+
+      if (!jobTitle || !company) {
+        throw new Error("Job title and company are required.");
+      }
+
+      // Validate selected PDF.
+      if (item.attachmentFile) {
+        if (
+          item.attachmentFile.type !== "application/pdf" &&
+          !item.attachmentFile.name.toLowerCase().endsWith(".pdf")
+        ) {
+          throw new Error("Only PDF files are allowed.");
+        }
+
+        if (item.attachmentFile.size > 10 * 1024 * 1024) {
+          throw new Error("Experience PDF must not exceed 10 MB.");
         }
       }
-      const saved = [];
-      for (const item of after) {
-        const jobTitle = String(item.jobTitle || item.position || "").trim();
-        const company = String(item.company || "").trim();
-        if (!jobTitle || !company) throw new Error("Job title and company are required.");
-        const payload = {
-          jobTitle,
-          company,
-          location: String(item.location || "").trim() || null,
-          startDate: item.startDate || null,
-          endDate: item.endDate || null,
-          description: String(item.description || "").trim() || null,
-        };
-        const isExisting = Number.isInteger(item.id) && before.some((old) => old.id === item.id);
-        const result = await apiRequest(
-          isExisting ? `/profiles/freelancer/experiences/${item.id}` : "/profiles/freelancer/experiences",
-          { method: isExisting ? "PUT" : "POST", body: JSON.stringify(payload) },
-        );
-        const experience = result.experience;
-        saved.push({ ...experience, startDate: experience.startDate ? experience.startDate.slice(0, 10) : "", endDate: experience.endDate ? experience.endDate.slice(0, 10) : "" });
+
+      const formData = new FormData();
+
+      formData.append("jobTitle", jobTitle);
+      formData.append("company", company);
+      formData.append(
+        "location",
+        String(item.location || "").trim()
+      );
+      formData.append("startDate", item.startDate || "");
+      formData.append("endDate", item.endDate || "");
+      formData.append(
+        "description",
+        String(item.description || "").trim()
+      );
+
+      // Must match uploadExperienceDocument.single("attachment").
+      if (item.attachmentFile) {
+        formData.append("attachment", item.attachmentFile);
       }
-      const nextProfile = { ...profile, experienceHistory: saved };
-      writeUserData(STORAGE_KEY, nextProfile);
-      setProfile(nextProfile); setDraft(nextProfile); setEditing(null);
-      setNotice("Experience saved to your profile.");
-    } catch (requestError) {
-      setError(requestError.message || "Could not save experience.");
-    } finally { setExperienceSaving(false); }
-  };
+
+      const isExisting =
+        Number.isInteger(item.id) &&
+        before.some((old) => old.id === item.id);
+
+      const result = await apiRequest(
+        isExisting
+          ? `/profiles/freelancer/experiences/${item.id}`
+          : "/profiles/freelancer/experiences",
+        {
+          method: isExisting ? "PUT" : "POST",
+          body: formData,
+        }
+      );
+
+      const experience = result.experience;
+
+      saved.push({
+        ...experience,
+        startDate: experience.startDate
+          ? experience.startDate.slice(0, 10)
+          : "",
+        endDate: experience.endDate
+          ? experience.endDate.slice(0, 10)
+          : "",
+        attachmentFile: null,
+      });
+    }
+
+    // Reload experiences to obtain signed attachment URLs.
+    const refreshed = await apiRequest(
+      "/profiles/freelancer/experiences"
+    );
+
+    const refreshedExperiences = (
+      refreshed.experiences || saved
+    ).map((item) => ({
+      ...item,
+      startDate: item.startDate
+        ? item.startDate.slice(0, 10)
+        : "",
+      endDate: item.endDate
+        ? item.endDate.slice(0, 10)
+        : "",
+      attachmentDownloadUrl: item.attachmentDownloadUrl || "",
+      attachmentName: item.attachmentName || "",
+      attachmentFile: null,
+    }));
+
+    const nextProfile = {
+      ...profile,
+      experienceHistory: refreshedExperiences,
+    };
+
+    writeUserData(STORAGE_KEY, nextProfile);
+
+    setProfile(nextProfile);
+    setDraft(nextProfile);
+    setEditing(null);
+    setNotice("Experience saved to your profile.");
+
+  } catch (requestError) {
+    setError(
+      requestError.message || "Could not save experience."
+    );
+  } finally {
+    setExperienceSaving(false);
+  }
+};
   const saveCertifications = async () => {
     setCertificationsSaving(true);
     setError("");
@@ -456,7 +553,6 @@ export default function MyProfile({ onNavigate }) {
             headline: draft.title && draft.title !== DEFAULT_PROFILE.title ? draft.title : null,
             bio: draft.bio || null,
             location: draft.location || null,
-            hourlyRate: draft.hourlyRate ? Number(draft.hourlyRate) : null,
             skills: draft.skills,
           }),
         });
@@ -575,7 +671,6 @@ export default function MyProfile({ onNavigate }) {
         <section className="mp-card mp-completion"><div className="mp-completion-top"><div><h3>Profile strength</h3></div><strong>{completion}%</strong></div><div className="mp-progress"><span style={{ width: `${completion}%` }} /></div><small>{completion === 100 ? "Your profile is complete." : ""}</small></section>
 
         <section className="mp-card mp-side-details"><div className="mp-card-heading"><h3>Professional details</h3><EditAction onClick={() => begin("professional")} /></div>
-          <div className="mp-detail"><DollarSign /><div><small>Hourly rate</small><strong>{profile.hourlyRate ? `ETB ${profile.hourlyRate}` : "Not set"}</strong></div></div>
           <div className="mp-detail"><BriefcaseBusiness /><div><small>Experience</small><strong>{profile.experience ? `${profile.experience} years` : "Not added"}</strong></div></div>
           <div className="mp-detail"><Clock3 /><div><small>Availability</small><strong>{profile.availability || "Not set"}</strong></div></div>
           <div className="mp-detail"><Languages /><div><small>Languages</small><strong>{profile.languages || "Not added"}</strong></div></div>
@@ -595,17 +690,321 @@ export default function MyProfile({ onNavigate }) {
           <div className="mp-card-heading"><div><h2>Portfolio</h2></div>{portfolioManagerOpen ? <button type="button" className="mp-close" onClick={() => setPortfolioManagerOpen(false)} aria-label="Close portfolio manager"><X size={18} /></button> : <EditAction onClick={() => setPortfolioManagerOpen(true)} label="Edit portfolio" />}</div>
           {portfolioManagerOpen ? <Portfolio /> : <p className="mp-empty">Showcase projects you have completed or are proud of. Select the pencil to manage your portfolio.</p>}
         </section>
+<section className="mp-card">
+  <div className="mp-card-heading">
+    <div>
+      <h2>Work experience</h2>
+    </div>
 
-        <section className="mp-card"><div className="mp-card-heading"><div><h2>Work experience</h2></div>{editing !== "experience" && <EditAction onClick={() => begin("experience")} />}</div>
-          {editing === "experience" ? <div className="mp-edit-stack"><button type="button" className="mp-btn mp-btn-outline mp-add-button" onClick={() => addItem("experienceHistory", { jobTitle: "", company: "", location: "", startDate: "", endDate: "", description: "" })}><Plus size={15} /> Add experience</button>{draft.experienceHistory.map((item) => <div className="mp-repeat" key={item.id}><button className="mp-remove" type="button" onClick={() => removeItem("experienceHistory", item.id)} aria-label="Remove experience"><Trash2 size={15} /></button><div className="mp-form-grid"><Field label="Job title" value={item.jobTitle || item.position} onChange={(v) => changeItem("experienceHistory", item.id, "jobTitle", v)} placeholder="Frontend Developer" /><Field label="Company" value={item.company} onChange={(v) => changeItem("experienceHistory", item.id, "company", v)} /><Field label="Location" value={item.location} onChange={(v) => changeItem("experienceHistory", item.id, "location", v)} placeholder="City, Country" /><Field label="Start date" type="date" value={item.startDate || ""} onChange={(v) => changeItem("experienceHistory", item.id, "startDate", v)} /><Field label="End date" type="date" value={item.endDate || ""} onChange={(v) => changeItem("experienceHistory", item.id, "endDate", v)} /><Field label="Description" value={item.description} onChange={(v) => changeItem("experienceHistory", item.id, "description", v)} textarea full /></div></div>)}{error && <p className="mp-error">{error}</p>}<Actions onSave={saveExperience} onCancel={cancel} saving={experienceSaving} /></div> : profile.experienceHistory.length ? <div className="mp-timeline">{profile.experienceHistory.map((item) => <article className="mp-timeline-item" key={item.id}><span className="mp-timeline-mark"><BriefcaseBusiness size={17} /></span><div><h3>{item.jobTitle || item.position}</h3><strong>{item.company}</strong>{item.location && <small>{item.location}</small>}{(item.startDate || item.endDate) && <small>{item.startDate ? toDateLabel(item.startDate) : ""}{item.startDate && item.endDate ? " – " : ""}{item.endDate ? toDateLabel(item.endDate) : (!item.startDate ? "Present" : "")}</small>}{item.description && <p>{item.description}</p>}</div></article>)}</div> : <Empty>Add your previous roles, internships, or freelance experience.</Empty>}
-        </section>
+    {editing !== "experience" && (
+      <EditAction onClick={() => begin("experience")} />
+    )}
+  </div>
+
+  {editing === "experience" ? (
+    <div className="mp-edit-stack">
+
+      <button
+        type="button"
+        className="mp-btn mp-btn-outline mp-add-button"
+        onClick={() =>
+          addItem("experienceHistory", {
+            jobTitle: "",
+            company: "",
+            location: "",
+            startDate: "",
+            endDate: "",
+            description: "",
+            attachmentFile: null,
+            attachmentDownloadUrl: "",
+            attachmentName: "",
+          })
+        }
+      >
+        <Plus size={15} />
+        Add experience
+      </button>
+
+      {draft.experienceHistory.map((item) => (
+        <div className="mp-repeat" key={item.id}>
+
+          <button
+            className="mp-remove"
+            type="button"
+            onClick={() =>
+              removeItem("experienceHistory", item.id)
+            }
+            aria-label="Remove experience"
+          >
+            <Trash2 size={15} />
+          </button>
+
+          <div className="mp-form-grid">
+
+            <Field
+              label="Job title"
+              value={item.jobTitle || item.position}
+              onChange={(v) =>
+                changeItem(
+                  "experienceHistory",
+                  item.id,
+                  "jobTitle",
+                  v
+                )
+              }
+              placeholder="Frontend Developer"
+            />
+
+            <Field
+              label="Company"
+              value={item.company}
+              onChange={(v) =>
+                changeItem(
+                  "experienceHistory",
+                  item.id,
+                  "company",
+                  v
+                )
+              }
+            />
+
+            <Field
+              label="Location"
+              value={item.location}
+              onChange={(v) =>
+                changeItem(
+                  "experienceHistory",
+                  item.id,
+                  "location",
+                  v
+                )
+              }
+              placeholder="City, Country"
+            />
+
+            <Field
+              label="Start date"
+              type="date"
+              value={item.startDate || ""}
+              onChange={(v) =>
+                changeItem(
+                  "experienceHistory",
+                  item.id,
+                  "startDate",
+                  v
+                )
+              }
+            />
+
+            <Field
+              label="End date"
+              type="date"
+              value={item.endDate || ""}
+              onChange={(v) =>
+                changeItem(
+                  "experienceHistory",
+                  item.id,
+                  "endDate",
+                  v
+                )
+              }
+            />
+
+            <Field
+              label="Description"
+              value={item.description}
+              onChange={(v) =>
+                changeItem(
+                  "experienceHistory",
+                  item.id,
+                  "description",
+                  v
+                )
+              }
+              textarea
+              full
+            />
+
+            {/* Experience PDF attachment */}
+            <div className="mp-field mp-field-full">
+              <span>Experience document (PDF)</span>
+
+              <input
+                type="file"
+                accept=".pdf,application/pdf"
+                onChange={(event) => {
+                  const file = event.target.files?.[0] || null;
+
+                  if (!file) return;
+
+                  if (
+                    file.type !== "application/pdf" &&
+                    !file.name.toLowerCase().endsWith(".pdf")
+                  ) {
+                    setError("Please select a PDF file.");
+                    event.target.value = "";
+                    return;
+                  }
+
+                  if (file.size > 10 * 1024 * 1024) {
+                    setError("PDF must not exceed 10 MB.");
+                    event.target.value = "";
+                    return;
+                  }
+
+                  setError("");
+
+                  changeItem(
+                    "experienceHistory",
+                    item.id,
+                    "attachmentFile",
+                    file
+                  );
+                }}
+              />
+
+              {item.attachmentFile && (
+                <small>
+                  Selected: {item.attachmentFile.name}
+                </small>
+              )}
+
+              {!item.attachmentFile &&
+                item.attachmentName && (
+                  <small>
+                    Current document: {item.attachmentName}
+                  </small>
+                )}
+
+              {!item.attachmentFile &&
+                item.attachmentDownloadUrl && (
+                  <a
+                    href={item.attachmentDownloadUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <FileText size={14} />
+                    View uploaded document
+                  </a>
+                )}
+            </div>
+
+          </div>
+        </div>
+      ))}
+
+      {error && <p className="mp-error">{error}</p>}
+
+      <Actions
+        onSave={saveExperience}
+        onCancel={cancel}
+        saving={experienceSaving}
+      />
+
+    </div>
+  ) : profile.experienceHistory.length ? (
+
+    <div className="mp-timeline">
+      {profile.experienceHistory.map((item) => (
+        <article className="mp-timeline-item" key={item.id}>
+
+          <span className="mp-timeline-mark">
+            <BriefcaseBusiness size={17} />
+          </span>
+
+          <div>
+            <h3>{item.jobTitle || item.position}</h3>
+
+            <strong>{item.company}</strong>
+
+            {item.location && (
+              <small>{item.location}</small>
+            )}
+
+            {(item.startDate || item.endDate) && (
+              <small>
+                {item.startDate
+                  ? toDateLabel(item.startDate)
+                  : ""}
+                {item.startDate && item.endDate ? " – " : ""}
+                {item.endDate
+                  ? toDateLabel(item.endDate)
+                  : !item.startDate
+                    ? "Present"
+                    : ""}
+              </small>
+            )}
+
+            {item.description && (
+              <p>{item.description}</p>
+            )}
+
+            {item.attachmentDownloadUrl && (
+              <a
+                href={item.attachmentDownloadUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mp-experience-attachment"
+              >
+                <FileText size={15} />
+                {item.attachmentName || "View experience document"}
+                <ExternalLink size={13} />
+              </a>
+            )}
+
+          </div>
+        </article>
+      ))}
+    </div>
+
+  ) : (
+    <Empty>
+      Add your previous roles, internships, or freelance experience.
+    </Empty>
+  )}
+</section>
 
         <section className="mp-card"><div className="mp-card-heading"><div><h2>Education</h2></div>{editing !== "education" && <EditAction onClick={() => begin("education")} />}</div>
           {editing === "education" ? <div className="mp-edit-stack"><button type="button" className="mp-btn mp-btn-outline mp-add-button" onClick={() => addItem("educationHistory", { degree: "", fieldOfStudy: "", institution: "", startDate: "", endDate: "", description: "" })}><Plus size={15} /> Add education</button>{draft.educationHistory.map((item) => <div className="mp-repeat" key={item.id}><button className="mp-remove" type="button" onClick={() => removeItem("educationHistory", item.id)} aria-label="Remove education"><Trash2 size={15} /></button><div className="mp-form-grid"><Field label="Degree / qualification" value={item.degree} onChange={(v) => changeItem("educationHistory", item.id, "degree", v)} /><Field label="Field of study" value={item.fieldOfStudy} onChange={(v) => changeItem("educationHistory", item.id, "fieldOfStudy", v)} /><Field label="Institution" value={item.institution} onChange={(v) => changeItem("educationHistory", item.id, "institution", v)} /><Field label="Start date" type="date" value={item.startDate || ""} onChange={(v) => changeItem("educationHistory", item.id, "startDate", v)} /><Field label="End date" type="date" value={item.endDate || ""} onChange={(v) => changeItem("educationHistory", item.id, "endDate", v)} /><Field label="Description" value={item.description} onChange={(v) => changeItem("educationHistory", item.id, "description", v)} textarea full /></div></div>)}{error && <p className="mp-error">{error}</p>}<Actions onSave={saveEducation} onCancel={cancel} saving={educationSaving} /></div> : profile.educationHistory.length ? <div className="mp-timeline">{profile.educationHistory.map((item) => <article className="mp-timeline-item" key={item.id}><span className="mp-timeline-mark"><GraduationCap size={18} /></span><div><h3>{[item.degree, item.fieldOfStudy].filter(Boolean).join(", ")}</h3><strong>{item.institution}</strong>{(item.startDate || item.endDate || item.year) && <small>{item.startDate ? toDateLabel(item.startDate) : ""}{item.startDate && item.endDate ? " – " : ""}{item.endDate ? toDateLabel(item.endDate) : (!item.startDate ? item.year : "")}</small>}{item.description && <p>{item.description}</p>}</div></article>)}</div> : <Empty>Add your degree, institution, and graduation year.</Empty>}
         </section>
 
         <section className="mp-card"><div className="mp-card-heading"><div><h2>Certifications</h2></div>{editing !== "certifications" && <EditAction onClick={() => begin("certifications")} />}</div>
-          {editing === "certifications" ? <div className="mp-edit-stack"><button type="button" className="mp-btn mp-btn-outline mp-add-button" onClick={() => addItem("certifications", { name: "", issuingOrganization: "", description: "", issueDate: "", expiryDate: "", credentialId: "", credentialUrl: "" })}><Plus size={15} /> Add certification</button>{draft.certifications.map((item) => <div className="mp-repeat" key={item.id}><button className="mp-remove" type="button" onClick={() => removeItem("certifications", item.id)} aria-label="Remove certification"><Trash2 size={15} /></button><div className="mp-form-grid"><Field label="Certificate name" value={item.name} onChange={(v) => changeItem("certifications", item.id, "name", v)} /><Field label="Issuing organization" value={item.issuingOrganization} onChange={(v) => changeItem("certifications", item.id, "issuingOrganization", v)} /><Field label="Description" value={item.description} onChange={(v) => changeItem("certifications", item.id, "description", v)} textarea full /><Field label="Issue date" type="date" value={item.issueDate} onChange={(v) => changeItem("certifications", item.id, "issueDate", v)} /><Field label="Expiry date" type="date" value={item.expiryDate} onChange={(v) => changeItem("certifications", item.id, "expiryDate", v)} /><Field label="Credential ID" value={item.credentialId} onChange={(v) => changeItem("certifications", item.id, "credentialId", v)} /><Field label="Credential URL" value={item.credentialUrl} onChange={(v) => changeItem("certifications", item.id, "credentialUrl", v)} placeholder="https://..." /></div></div>)}{error && <p className="mp-error">{error}</p>}<Actions onSave={saveCertifications} onCancel={cancel} saving={certificationsSaving} /></div> : certificationsLoading ? <p className="mp-empty">Loading certifications…</p> : profile.certifications.length ? <div className="mp-cert-list">{profile.certifications.map((item) => <article className="mp-cert" key={item.id}><span className="mp-timeline-mark"><Award size={17} /></span><div><h3>{item.name}</h3><strong>{item.issuingOrganization}</strong>{item.description && <p className="mp-cert-description">{item.description}</p>}{item.issueDate && <small>Issued {new Date(`${item.issueDate}T00:00:00`).toLocaleDateString()}</small>}{item.expiryDate && <small>Expires {new Date(`${item.expiryDate}T00:00:00`).toLocaleDateString()}</small>}{item.credentialId && <small>Credential ID: {item.credentialId}</small>}{validUrl(item.credentialUrl) && <a href={item.credentialUrl} target="_blank" rel="noreferrer">View credential <ExternalLink size={12} /></a>}</div></article>)}</div> : <Empty>Add certificates and professional credentials.</Empty>}
+          {editing === "certifications" ? <div className="mp-edit-stack"><button type="button" className="mp-btn mp-btn-outline mp-add-button" onClick={() => addItem("certifications", { name: "", issuingOrganization: "", description: "", issueDate: "", expiryDate: "", credentialId: "", credentialUrl: "" })}><Plus size={15} /> Add certification</button>{draft.certifications.map((item) => <div className="mp-repeat" key={item.id}><button className="mp-remove" type="button" onClick={() => removeItem("certifications", item.id)} aria-label="Remove certification"><Trash2 size={15} /></button><div className="mp-form-grid"><Field label="Certificate name" value={item.name} onChange={(v) => changeItem("certifications", item.id, "name", v)} /><Field label="Issuing organization" value={item.issuingOrganization} onChange={(v) => changeItem("certifications", item.id, "issuingOrganization", v)} /><Field label="Description" value={item.description} onChange={(v) => changeItem("certifications", item.id, "description", v)} textarea full /><Field label="Issue date" type="date" value={item.issueDate} onChange={(v) => changeItem("certifications", item.id, "issueDate", v)} /><Field label="Expiry date" type="date" value={item.expiryDate} onChange={(v) => changeItem("certifications", item.id, "expiryDate", v)} /><Field label="Credential ID" value={item.credentialId} onChange={(v) => changeItem("certifications", item.id, "credentialId", v)} /><Field
+  label="Credential URL"
+  value={item.credentialUrl}
+  onChange={(v) => changeItem("certifications", item.id, "credentialUrl", v)}
+  placeholder="https://..."
+/>
+
+<div className="mp-field">
+  <label>Certificate PDF</label>
+  <input
+    type="file"
+    accept=".pdf,application/pdf"
+    onChange={(e) =>
+      changeItem(
+        "certifications",
+        item.id,
+        "certificateFile",
+        e.target.files?.[0] || null
+      )
+    }
+  />
+
+  {item.certificateFile && (
+    <small>Selected: {item.certificateFile.name}</small>
+  )}
+
+  {!item.certificateFile && item.certificateDownloadUrl && (
+    <a
+      href={item.certificateDownloadUrl}
+      target="_blank"
+      rel="noreferrer"
+    >
+      View uploaded certificate
+    </a>
+  )}
+</div></div></div>)}{error && <p className="mp-error">{error}</p>}<Actions onSave={saveCertifications} onCancel={cancel} saving={certificationsSaving} /></div> : certificationsLoading ? <p className="mp-empty">Loading certifications…</p> : profile.certifications.length ? <div className="mp-cert-list">{profile.certifications.map((item) => <article className="mp-cert" key={item.id}><span className="mp-timeline-mark"><Award size={17} /></span><div><h3>{item.name}</h3><strong>{item.issuingOrganization}</strong>{item.description && <p className="mp-cert-description">{item.description}</p>}{item.issueDate && <small>Issued {new Date(`${item.issueDate}T00:00:00`).toLocaleDateString()}</small>}{item.expiryDate && <small>Expires {new Date(`${item.expiryDate}T00:00:00`).toLocaleDateString()}</small>}{item.credentialId && <small>Credential ID: {item.credentialId}</small>}{validUrl(item.credentialUrl) && <a href={item.credentialUrl} target="_blank" rel="noreferrer">View credential <ExternalLink size={12} /></a>}</div></article>)}</div> : <Empty>Add certificates and professional credentials.</Empty>}
         </section>
       </main>
     </div>

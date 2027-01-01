@@ -37,6 +37,7 @@ import Notifications from "./Notifications";
 import Payments from "./Payments";
 import MyProfile from "./MyProfile";
 import SettingsPage from "./Settings";
+import { t, useLanguage } from "../../services/language";
 
 const navigationItems = [
   {
@@ -82,6 +83,7 @@ const navigationItems = [
 ];
 
 export default function ClientDashboard() {
+  const language = useLanguage();
   const [activePage, setActivePage] = useState("Overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
@@ -242,7 +244,7 @@ export default function ClientDashboard() {
                 <Icon size={21} strokeWidth={2} />
 
                 <span className="ethio-client-nav-label">
-                  {item.label}
+                  {t(item.label, language)}
                 </span>
               </button>
             );

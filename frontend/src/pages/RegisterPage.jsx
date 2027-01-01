@@ -18,6 +18,7 @@ import {
 
 import "./RegisterPage.css";
 import { getProfileSetupPath } from "../services/profileSetupRouting";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -93,10 +94,30 @@ function RegisterPage({ onClose, onLoginClick }) {
     return () => window.clearTimeout(timer);
   }, [registrationResendCooldown]);
 
-  function handleGoogleSignUp() {
-    setGoogleMessage(
-      "Google sign-up is not configured yet. Google authentication needs to be connected."
-    );
+  async function handleGoogleSignUp(idToken) {
+    if (!role) {
+      setGoogleMessage("Choose whether you want to use EthioLance as a freelancer or client first.");
+      return;
+    }
+
+    setIsLoading(true);
+    setGoogleMessage("");
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/google`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken, role }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Google sign-in failed.");
+      }
+      await saveLoggedInUser(data, { createProfile: true });
+    } catch (error) {
+      setGoogleMessage(error.message || "Google sign-in failed. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   function handleRegistrationOtpChange(value, index) {
@@ -650,39 +671,8 @@ function RegisterPage({ onClose, onLoginClick }) {
 
           {/* Google registration */}
           <div className="ethio-register-social-section">
-            <button
-              type="button"
-              className="ethio-register-google-button"
-              onClick={handleGoogleSignUp}
-              disabled={isLoading}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                width="20"
-                height="20"
-                aria-hidden="true"
-              >
-                <path
-                  fill="#4285F4"
-                  d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.44a5.5 5.5 0 0 1-2.39 3.61l3.86 2.99c2.25-2.08 3.58-5.14 3.58-8.84Z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.24 0 5.96-1.07 7.95-2.89l-3.86-2.99c-1.07.72-2.43 1.15-4.09 1.15-3.14 0-5.8-2.12-6.75-4.97l-3.99 3.09C3.23 21.02 7.25 24 12 24Z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.25 14.3A7.24 7.24 0 0 1 4.87 12c0-.8.14-1.57.38-2.3L1.26 6.61A11.9 11.9 0 0 0 0 12c0 1.93.46 3.76 1.27 5.39l3.98-3.09Z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.73c1.77 0 3.35.61 4.6 1.81l3.45-3.45C17.96 1.15 15.24 0 12 0 7.25 0 3.23 2.98 1.26 6.61l3.99 3.09C6.2 6.85 8.86 4.73 12 4.73Z"
-                />
-              </svg>
-
-              <span>Continue with Google</span>
-            </button>
+            <GoogleSignInButton onCredential={handleGoogleSignUp} onError={setGoogleMessage} disabled={isLoading} />
+            <p className="ethio-register-google-hint">Choose your client or freelancer account type below first.</p>
 
             {googleMessage && (
               <p className="ethio-register-message" role="status">

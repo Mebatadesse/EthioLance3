@@ -26,7 +26,7 @@ export async function getProfileSetupPath(user, token) {
     const { profile } = await response.json();
     const fields = isClient
       ? [profile?.companyName, profile?.location, profile?.website, profile?.bio, profile?.profileImageUrl]
-      : [profile?.headline, profile?.bio, profile?.location, profile?.hourlyRate, profile?.skills, profile?.experiences, profile?.educations];
+      : [profile?.headline, profile?.bio, profile?.location, profile?.skills, profile?.experiences, profile?.educations];
 
     return fields.some(hasValue) ? null : setupPath;
   } catch {

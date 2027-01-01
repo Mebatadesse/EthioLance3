@@ -3,7 +3,7 @@ const express = require("express");
 const authenticate = require("../middleware/auth.middleware");
 const authorize = require("../middleware/role.middleware");
 
-const { uploadCertificate, uploadPortfolio, uploadProfileImage } = require("../middleware/upload.middleware");
+const { uploadCertificate, uploadExperienceDocument, uploadPortfolio, uploadProfileImage } = require("../middleware/upload.middleware");
 
 const { getPublicProfileController, getMyFreelancerProfile, createMyFreelancerProfile, updateMyFreelancerProfile,
         getMyClientProfile, createMyClientProfile, updateMyClientProfile } = require("./profile.controller");
@@ -50,6 +50,7 @@ router.post(
     "/freelancer/experiences",
     authenticate,
     authorize("FREELANCER"),
+    uploadExperienceDocument.single("attachment"),
     createMyExperience
 );
 
@@ -57,6 +58,7 @@ router.put(
     "/freelancer/experiences/:id",
     authenticate,
     authorize("FREELANCER"),
+    uploadExperienceDocument.single("attachment"),
     updateMyExperience
 );
 

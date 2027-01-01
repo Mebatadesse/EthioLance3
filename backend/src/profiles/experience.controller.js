@@ -18,7 +18,8 @@ const getMyExperiences = async (req, res) => {
 const createMyExperience = async (req, res) => {
     const experience = await createExperience(
         req.user.userId,
-        req.body
+        req.body,
+        req.file
     );
 
     if (!experience) {
@@ -48,7 +49,8 @@ const updateMyExperience = async (req, res) => {
     const experience = await updateExperience(
         req.user.userId,
         experienceId,
-        req.body
+        req.body,
+        req.file
     );
 
     if (!experience) {

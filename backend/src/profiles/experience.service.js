@@ -1,32 +1,57 @@
+
+const crypto = require("crypto");
 const prisma = require("../config/prisma");
 
+const {
+    uploadFile,
+    deleteFile,
+    getSignedUrl,
+} = require("../services/storage.service");
+
+const EXPERIENCE_BUCKET = "experience-documents";
+
+const generateExperiencePath = (userId, experienceId) =>
+    `${userId}/experiences/${experienceId}.pdf`;
+
 const getExperiences = async (userId) => {
-    return await prisma.freelancerExperience.findMany({
+    const experiences = await prisma.freelancerExperience.findMany({
         where: {
-            freelancerProfile: {
-                userId,
-            },
+            freelancerProfile: { userId },
         },
         orderBy: {
             createdAt: "desc",
         },
     });
+
+    return Promise.all(
+        experiences.map(async (experience) => ({
+            ...experience,
+            attachmentDownloadUrl: await getSignedUrl(
+                EXPERIENCE_BUCKET,
+                generateExperiencePath(userId, experience.id)
+            ).catch(() => null),
+        }))
+    );
 };
 
-const createExperience = async (userId, experienceData) => {
+const createExperience = async (userId, experienceData, file) => {
     const freelancerProfile = await prisma.freelancerProfile.findUnique({
-        where: {
-            userId,
-        },
+        where: { userId },
     });
 
-    if (!freelancerProfile) {
-        return null;
-    }
+    if (!freelancerProfile) return null;
 
-    const { jobTitle, company, location, description, startDate, endDate, isCurrent} = experienceData;
+    const {
+        jobTitle,
+        company,
+        location,
+        description,
+        startDate,
+        endDate,
+        isCurrent,
+    } = experienceData;
 
-    return await prisma.freelancerExperience.create({
+    const experience = await prisma.freelancerExperience.create({
         data: {
             freelancerProfileId: freelancerProfile.id,
             jobTitle,
@@ -35,24 +60,40 @@ const createExperience = async (userId, experienceData) => {
             description,
             startDate: startDate ? new Date(startDate) : null,
             endDate: endDate ? new Date(endDate) : null,
-            isCurrent,
+            isCurrent: isCurrent === true || isCurrent === "true",
         },
     });
+
+    if (file) {
+        const filePath = generateExperiencePath(userId, experience.id);
+
+        try {
+            await uploadFile(EXPERIENCE_BUCKET, filePath, file);
+        } catch (error) {
+            await prisma.freelancerExperience.delete({
+                where: { id: experience.id },
+            });
+            throw error;
+        }
+    }
+
+    return experience;
 };
 
-const updateExperience = async (userId, experienceId, experienceData) => {
+const updateExperience = async (
+    userId,
+    experienceId,
+    experienceData,
+    file
+) => {
     const existingExperience = await prisma.freelancerExperience.findFirst({
         where: {
             id: experienceId,
-            freelancerProfile: {
-                userId,
-            },
+            freelancerProfile: { userId },
         },
     });
 
-    if (!existingExperience) {
-        return null;
-    }
+    if (!existingExperience) return null;
 
     const {
         jobTitle,
@@ -79,35 +120,44 @@ const updateExperience = async (userId, experienceId, experienceData) => {
         data.endDate = endDate ? new Date(endDate) : null;
     }
 
-    if (isCurrent !== undefined) data.isCurrent = isCurrent;
+    if (isCurrent !== undefined) {
+        data.isCurrent = isCurrent === true || isCurrent === "true";
+    }
 
-    return await prisma.freelancerExperience.update({
-        where: {
-            id: experienceId,
-        },
+    const updatedExperience = await prisma.freelancerExperience.update({
+        where: { id: experienceId },
         data,
     });
-}; 
+
+    if (file) {
+        const filePath = generateExperiencePath(userId, experienceId);
+
+        await deleteFile(EXPERIENCE_BUCKET, filePath).catch(() => {});
+        await uploadFile(EXPERIENCE_BUCKET, filePath, file);
+    }
+
+    return updatedExperience;
+};
 
 const deleteExperience = async (userId, experienceId) => {
     const existingExperience = await prisma.freelancerExperience.findFirst({
         where: {
             id: experienceId,
-            freelancerProfile: {
-                userId,
-            },
+            freelancerProfile: { userId },
         },
     });
 
-    if (!existingExperience) {
-        return null;
-    }
+    if (!existingExperience) return null;
 
-    return await prisma.freelancerExperience.delete({
-        where: {
-            id: experienceId,
-        },
+    const deletedExperience = await prisma.freelancerExperience.delete({
+        where: { id: experienceId },
     });
+
+    const filePath = generateExperiencePath(userId, experienceId);
+
+    await deleteFile(EXPERIENCE_BUCKET, filePath).catch(() => {});
+
+    return deletedExperience;
 };
 
 module.exports = {

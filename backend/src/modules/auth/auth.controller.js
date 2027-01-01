@@ -8,6 +8,13 @@ const { sendOtpEmail, sendPasswordResetEmail } = require("./otp.service");
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
+const pendingDeviceCookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    path: "/",
+};
+
 
 
 const register = async (req, res) => {
@@ -485,9 +492,7 @@ const login = async (req, res) => {
 
     // Keep the temporary device token in an HTTP-only cookie
     res.cookie("pendingDevice", deviceToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
+        ...pendingDeviceCookieOptions,
         maxAge: 10 * 60 * 1000,
     });
 
@@ -506,7 +511,7 @@ const login = async (req, res) => {
             console.error("Login OTP cleanup failed:", cleanupError);
         }
 
-        res.clearCookie("pendingDevice");
+        res.clearCookie("pendingDevice", pendingDeviceCookieOptions);
 
         throw error;
     }
@@ -759,7 +764,7 @@ if (consumedOtp.count === 0) {
         maxAge: 30 * 24 * 60 * 60 * 1000,
     });
 
-    res.clearCookie("pendingDevice");
+    res.clearCookie("pendingDevice", pendingDeviceCookieOptions);
 
     const token = generateToken(user);
 
@@ -779,6 +784,13 @@ if (consumedOtp.count === 0) {
 
 const googleLogin = async (req, res) => {
     const { idToken, role } = req.body;
+
+    if (!process.env.GOOGLE_CLIENT_ID) {
+        return res.status(503).json({
+            success: false,
+            message: "Google sign-in is not configured on the server.",
+        });
+    }
 
     if (!idToken) {
         return res.status(400).json({
@@ -868,7 +880,9 @@ const googleLogin = async (req, res) => {
                 lastName: family_name || "User",
                 email,
                 googleId,
-                password: null,
+                // Keep the required password column populated without giving
+                // Google-only accounts a password they can use to sign in.
+                password: await hashPassword(crypto.randomBytes(32).toString("hex")),
                 role,
                 isVerified: true,
             },

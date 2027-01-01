@@ -133,6 +133,20 @@ function MyProposals() {
     loadProposals();
   }, [loadProposals]);
 
+  useEffect(() => {
+    if (!selectedProposal) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setSelectedProposal(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [selectedProposal]);
+
   // Statistics
   const stats = useMemo(
     () => ({
@@ -408,17 +422,21 @@ function MyProposals() {
       {selectedProposal && (
         <div
           className="ethio-myproposals-modal-overlay"
+          role="presentation"
           onClick={() => setSelectedProposal(null)}
         >
           <section
             className="ethio-myproposals-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ethio-myproposal-details-title"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="ethio-myproposals-modal-header">
               <div>
                 <span>PROPOSAL DETAILS</span>
 
-                <h2>{selectedProposal.jobTitle}</h2>
+                <h2 id="ethio-myproposal-details-title">{selectedProposal.jobTitle}</h2>
               </div>
 
               <button

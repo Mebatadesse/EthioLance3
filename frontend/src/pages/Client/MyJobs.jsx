@@ -12,11 +12,10 @@ import {
   Pencil,
   X,
   Save,
-  MapPin,
   Clock,
   Tag,
   FileText,
-  Globe,
+  Trash2,
 } from "lucide-react";
 
 import "./MyJobs.css";
@@ -59,7 +58,7 @@ function getProposalCount(job) {
 }
 
 function getJobBudget(job) {
-  const budget = job.budget ?? job.fixedBudget;
+  const budget = job.fixedBudget ?? job.budget;
 
   if (budget === null || budget === undefined || budget === "") {
     return null;
@@ -71,17 +70,6 @@ function getJobBudget(job) {
 }
 
 function formatBudget(job) {
-  if (job.contractType === "HOURLY") {
-    const min = job.hourlyMinRate;
-    const max = job.hourlyMaxRate;
-
-    if (min != null && max != null) {
-      return `${Number(min).toLocaleString()} - ${Number(max).toLocaleString()} ETB/hr`;
-    }
-
-    return "Hourly";
-  }
-
   const budget = getJobBudget(job);
 
   return budget === null
@@ -166,16 +154,11 @@ function createEditData(job) {
   return {
     title: job.title || "",
     description: job.description || "",
-    contractType: job.contractType || "FIXED_PRICE",
     fixedBudget: job.fixedBudget ?? job.budget ?? "",
-    hourlyMinRate: job.hourlyMinRate ?? "",
-    hourlyMaxRate: job.hourlyMaxRate ?? "",
     deadline: toDateTimeLocal(job.deadline),
     requiredSkills: getSkills(job.requiredSkills).join(", "),
     attachments: getAttachments(job.attachments).join("\n"),
     categoryId: job.categoryId ?? job.category?.id ?? "",
-    location: job.location || "",
-    isRemote: Boolean(job.isRemote),
   };
 }
 
@@ -186,6 +169,7 @@ export default function MyJobs({ changePage }) {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
 
   // Modal state
   const [selectedJob, setSelectedJob] = useState(null);
@@ -197,19 +181,15 @@ export default function MyJobs({ changePage }) {
   const [editData, setEditData] = useState({
     title: "",
     description: "",
-    contractType: "FIXED_PRICE",
     fixedBudget: "",
-    hourlyMinRate: "",
-    hourlyMaxRate: "",
     deadline: "",
     requiredSkills: "",
     attachments: "",
     categoryId: "",
-    location: "",
-    isRemote: false,
   });
 
   const [saving, setSaving] = useState(false);
+  const [deletingJobId, setDeletingJobId] = useState(null);
   const [modalError, setModalError] = useState("");
   const [modalSuccess, setModalSuccess] = useState("");
 
@@ -387,6 +367,38 @@ export default function MyJobs({ changePage }) {
     setModalSuccess("");
   };
 
+  const handleDeleteJob = async (job) => {
+    if (job.status !== "OPEN" || deletingJobId !== null) return;
+    setDeleteError("");
+    const shouldDelete = window.confirm(
+      "Delete this open job? Its proposals and job conversations will also be removed. This cannot be undone."
+    );
+    if (!shouldDelete) return;
+
+    const token = getToken();
+    if (!token) {
+      setError("Your session has expired. Please log in again.");
+      return;
+    }
+
+    try {
+      setDeletingJobId(job.id);
+      const response = await fetch(`${JOBS_ENDPOINT}/${job.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await readResponse(response);
+      if (!response.ok) throw new Error(data.message || "Could not delete this job.");
+
+      setJobs((current) => current.filter((item) => Number(item.id) !== Number(job.id)));
+      if (Number(selectedJob?.id) === Number(job.id)) closeModal();
+    } catch (deleteError) {
+      setDeleteError(deleteError.message || "Could not delete this job.");
+    } finally {
+      setDeletingJobId(null);
+    }
+  };
+
   // =====================================
   // EDIT INPUT HANDLER
   // =====================================
@@ -430,36 +442,9 @@ export default function MyJobs({ changePage }) {
       return "The deadline must be a future date.";
     }
 
-    if (!editData.isRemote && !editData.location.trim()) {
-      return "Please enter the job location or select Remote.";
-    }
-
-    if (editData.contractType === "FIXED_PRICE") {
-      const budget = Number(editData.fixedBudget);
-
-      if (!editData.fixedBudget || !Number.isFinite(budget) || budget <= 0) {
-        return "Please enter a valid fixed budget.";
-      }
-    }
-
-    if (editData.contractType === "HOURLY") {
-      const min = Number(editData.hourlyMinRate);
-      const max = Number(editData.hourlyMaxRate);
-
-      if (
-        !editData.hourlyMinRate ||
-        !editData.hourlyMaxRate ||
-        !Number.isFinite(min) ||
-        !Number.isFinite(max) ||
-        min <= 0 ||
-        max <= 0
-      ) {
-        return "Please enter valid minimum and maximum hourly rates.";
-      }
-
-      if (max < min) {
-        return "Maximum hourly rate cannot be lower than minimum rate.";
-      }
+    const budget = Number(editData.fixedBudget);
+    if (!editData.fixedBudget || !Number.isFinite(budget) || budget <= 0) {
+      return "Please enter a valid fixed budget.";
     }
 
     const attachments = editData.attachments
@@ -526,28 +511,12 @@ export default function MyJobs({ changePage }) {
     const jobPayload = {
       title: editData.title.trim(),
       description: editData.description.trim(),
-      contractType: editData.contractType,
+      contractType: "FIXED_PRICE",
       deadline: toISOString(editData.deadline),
       requiredSkills: skillsArray,
       attachments: attachmentsArray,
       categoryId: Number(editData.categoryId),
-      isRemote: editData.isRemote,
-
-      ...(editData.isRemote
-        ? {}
-        : { location: editData.location.trim() }),
-
-      ...(editData.contractType === "FIXED_PRICE"
-        ? {
-            fixedBudget: Number(editData.fixedBudget),
-            hourlyMinRate: null,
-            hourlyMaxRate: null,
-          }
-        : {
-            fixedBudget: null,
-            hourlyMinRate: Number(editData.hourlyMinRate),
-            hourlyMaxRate: Number(editData.hourlyMaxRate),
-          }),
+      fixedBudget: Number(editData.fixedBudget),
     };
 
     try {
@@ -710,6 +679,8 @@ export default function MyJobs({ changePage }) {
         </div>
       </div>
 
+      {deleteError && <div className="ethio-job-modal-error" role="alert">{deleteError}</div>}
+
       {/* LOADING */}
 
       {loading && (
@@ -772,12 +743,6 @@ export default function MyJobs({ changePage }) {
                           {proposalCount} Proposals
                         </span>
 
-                        {job.isRemote && (
-                          <span>
-                            <Globe size={15} />
-                            Remote
-                          </span>
-                        )}
                       </div>
                     </div>
                   </div>
@@ -817,6 +782,17 @@ export default function MyJobs({ changePage }) {
                     >
                       <Pencil size={16} />
                       Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      className="ethio-job-delete-btn"
+                      onClick={() => handleDeleteJob(job)}
+                      disabled={job.status !== "OPEN" || deletingJobId !== null}
+                      title={job.status !== "OPEN" ? "Only open jobs can be deleted" : "Delete job"}
+                    >
+                      {deletingJobId === job.id ? <Loader2 size={16} className="spin" /> : <Trash2 size={16} />}
+                      {deletingJobId === job.id ? "Deleting..." : "Delete"}
                     </button>
                   </div>
                 </div>
@@ -983,87 +959,20 @@ export default function MyJobs({ changePage }) {
                         </div>
 
                         <div className="ethio-job-edit-field">
-                          <label htmlFor="edit-job-contract">
-                            Contract Type
-                          </label>
-
-                          <select
-                            id="edit-job-contract"
-                            name="contractType"
-                            value={editData.contractType}
+                          <label htmlFor="edit-job-fixed-budget">Fixed Budget (ETB)</label>
+                          <input
+                            id="edit-job-fixed-budget"
+                            type="number"
+                            name="fixedBudget"
+                            value={editData.fixedBudget}
                             onChange={handleEditChange}
+                            min="0.01"
+                            step="0.01"
+                            placeholder="Enter project budget"
+                            required
                             disabled={saving}
-                          >
-                            <option value="FIXED_PRICE">
-                              Fixed Price
-                            </option>
-
-                            <option value="HOURLY">
-                              Hourly
-                            </option>
-                          </select>
+                          />
                         </div>
-
-                        {editData.contractType === "FIXED_PRICE" ? (
-                          <div className="ethio-job-edit-field">
-                            <label htmlFor="edit-job-fixed-budget">
-                              Fixed Budget (ETB)
-                            </label>
-
-                            <input
-                              id="edit-job-fixed-budget"
-                              type="number"
-                              name="fixedBudget"
-                              value={editData.fixedBudget}
-                              onChange={handleEditChange}
-                              min="0.01"
-                              step="0.01"
-                              placeholder="Enter project budget"
-                              required
-                              disabled={saving}
-                            />
-                          </div>
-                        ) : (
-                          <div className="ethio-job-edit-grid">
-                            <div className="ethio-job-edit-field">
-                              <label htmlFor="edit-job-hourly-min">
-                                Minimum Hourly Rate (ETB)
-                              </label>
-
-                              <input
-                                id="edit-job-hourly-min"
-                                type="number"
-                                name="hourlyMinRate"
-                                value={editData.hourlyMinRate}
-                                onChange={handleEditChange}
-                                min="0.01"
-                                step="0.01"
-                                placeholder="Minimum rate"
-                                required
-                                disabled={saving}
-                              />
-                            </div>
-
-                            <div className="ethio-job-edit-field">
-                              <label htmlFor="edit-job-hourly-max">
-                                Maximum Hourly Rate (ETB)
-                              </label>
-
-                              <input
-                                id="edit-job-hourly-max"
-                                type="number"
-                                name="hourlyMaxRate"
-                                value={editData.hourlyMaxRate}
-                                onChange={handleEditChange}
-                                min="0.01"
-                                step="0.01"
-                                placeholder="Maximum rate"
-                                required
-                                disabled={saving}
-                              />
-                            </div>
-                          </div>
-                        )}
 
                         <div className="ethio-job-edit-field">
                           <label htmlFor="edit-job-deadline">
@@ -1121,40 +1030,6 @@ export default function MyJobs({ changePage }) {
                             Only HTTP and HTTPS links are accepted.
                           </small>
                         </div>
-
-                        <div className="ethio-job-edit-field">
-                          <label className="ethio-job-remote-option">
-                            <input
-                              type="checkbox"
-                              name="isRemote"
-                              checked={editData.isRemote}
-                              onChange={handleEditChange}
-                              disabled={saving}
-                            />
-
-                            <Globe size={17} />
-                            This is a remote job
-                          </label>
-                        </div>
-
-                        {!editData.isRemote && (
-                          <div className="ethio-job-edit-field">
-                            <label htmlFor="edit-job-location">
-                              Job Location
-                            </label>
-
-                            <input
-                              id="edit-job-location"
-                              type="text"
-                              name="location"
-                              value={editData.location}
-                              onChange={handleEditChange}
-                              placeholder="Enter city or work location"
-                              required
-                              disabled={saving}
-                            />
-                          </div>
-                        )}
 
                         <div className="ethio-job-edit-actions">
                           <button

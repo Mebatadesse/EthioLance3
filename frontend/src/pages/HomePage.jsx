@@ -120,11 +120,9 @@ import {
 
     const formatJobBudget = (job) => {
       const amount = (value) => Number(value || 0).toLocaleString();
-      return job.contractType === "HOURLY"
-        ? `ETB ${amount(job.hourlyMinRate)}–${amount(job.hourlyMaxRate)} / hr`
-        : job.fixedBudget == null
-          ? "Budget not specified"
-          : `ETB ${amount(job.fixedBudget)}`;
+      return job.fixedBudget == null
+        ? "Budget not specified"
+        : `ETB ${amount(job.fixedBudget)}`;
     };
   
     return (

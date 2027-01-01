@@ -777,3 +777,27 @@
     width: 100%;
   }
 }
+.settings-language-field {
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+  margin: 20px 0;
+  color: var(--settings-text, #243247);
+  font-weight: 600;
+}
+
+.settings-language-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #d7dfeb;
+  border-radius: 9px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.settings-language-field small {
+  color: #66758a;
+  font-weight: 400;
+}

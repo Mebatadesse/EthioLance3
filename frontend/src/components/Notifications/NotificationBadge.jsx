@@ -15,12 +15,19 @@ export default function NotificationBadge({ className }) {
       }
     };
     load();
-    const timer = window.setInterval(load, 60000);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    const timer = window.setInterval(refreshWhenVisible, 15000);
     window.addEventListener("ethio-notifications-updated", load);
+    window.addEventListener("focus", load);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => {
       active = false;
       window.clearInterval(timer);
       window.removeEventListener("ethio-notifications-updated", load);
+      window.removeEventListener("focus", load);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
   }, []);
 

@@ -424,6 +424,16 @@
   border-color: var(--gold-dark, #d99a25) !important;
 }
 
+.ethio-job-delete-btn {
+  border-color: rgba(196, 58, 58, 0.35) !important;
+  color: #b83232 !important;
+}
+
+.ethio-job-delete-btn:hover:not(:disabled) {
+  border-color: #b83232 !important;
+  background: rgba(184, 50, 50, 0.08) !important;
+}
+
 .ethio-my-job-actions button:disabled {
   opacity: 0.4;
   cursor: not-allowed;

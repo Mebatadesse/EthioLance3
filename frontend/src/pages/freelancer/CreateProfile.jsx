@@ -13,7 +13,6 @@ import {
   Trash2,
   Upload,
   BriefcaseBusiness,
-  DollarSign,
   GraduationCap,
   X,
 } from "lucide-react";
@@ -57,7 +56,6 @@ function CreateProfile() {
     bio: "",
     location: "",
     skills: [],
-    hourlyRate: "",
     experience: "",
   });
 
@@ -161,7 +159,6 @@ function CreateProfile() {
       headline: formData.title.trim(),
       bio: formData.bio.trim(),
       location: formData.location.trim(),
-      hourlyRate: formData.hourlyRate ? Number(formData.hourlyRate) : null,
       skills: formData.skills,
     };
 
@@ -576,36 +573,6 @@ function CreateProfile() {
                     <option value="Intermediate">Intermediate</option>
                     <option value="Expert">Expert</option>
                   </select>
-                </div>
-
-                {/* HOURLY RATE */}
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-[#252525]">
-                    Hourly Rate
-                    <span className="ml-2 text-xs font-normal text-[#a39a90]">
-                      (Optional)
-                    </span>
-                  </label>
-
-                  <div className="relative">
-                    <DollarSign
-                      size={17}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-[#c69a45]"
-                    />
-
-                    <input
-                      type="number"
-                      min="0"
-                      value={formData.hourlyRate}
-                      onChange={(e) => updateField("hourlyRate", e.target.value)}
-                      placeholder="Enter your rate"
-                      className="w-full rounded-xl border border-[#e8dfd2] bg-[#fffdfa] py-3 pl-11 pr-12 text-sm outline-none transition placeholder:text-[#b5aaa0] focus:border-[#d99516] focus:ring-2 focus:ring-[#f4ad28]/15"
-                    />
-
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#805000]">
-                      ETB
-                    </span>
-                  </div>
                 </div>
 
               </div>

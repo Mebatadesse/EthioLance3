@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import "./Settings.css";
 import AccountRoleSettings from "../../components/AccountRoleSettings";
+import { getLanguage, setLanguage } from "../../services/language";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -39,7 +40,7 @@ export default function Settings() {
     lastName: savedUser.lastName || "",
     email: savedUser.email || "",
     phone: savedUser.phone || "",
-    language: "English",
+    language: getLanguage(),
     timezone: "Africa/Addis_Ababa",
   });
 
@@ -74,6 +75,7 @@ export default function Settings() {
 
   const handleAccountChange = (e) => {
     setAccount({ ...account, [e.target.name]: e.target.value });
+    if (e.target.name === "language") setLanguage(e.target.value);
   };
 
   const handleToggle = (group, name) => {
@@ -314,8 +316,8 @@ export default function Settings() {
                     value={account.language}
                     onChange={handleAccountChange}
                   >
-                    <option>English</option>
-                    <option>Amharic</option>
+                    <option value="en">English</option>
+                    <option value="am">አማርኛ</option>
                   </select>
                 </div>
 
