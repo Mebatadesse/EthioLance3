@@ -54,8 +54,9 @@ export const apiRequest = async (endpoint, options = {}) => {
 
   const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers: {
+  ...options,
+  credentials: "include",
+  headers: {
       ...(options.body && !isFormData ? { "Content-Type": "application/json" } : {}),
       ...options.headers,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
